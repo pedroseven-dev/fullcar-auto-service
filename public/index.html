@@ -27,7 +27,22 @@
 <section id="avaliacoes" class="band"><div class="wrap split"><div><p class="eyebrow">Avaliações no Google</p><h2>A experiência de quem já passou pela oficina.</h2><div class="actions"><a class="button" id="google-reviews" href="https://share.google/DHgtim5S2BktjUpjo">Ver no Google</a><a class="button" id="review-link" hidden>Avaliar a FullCar</a></div></div><div id="review-panel"><p>Consulte as avaliações diretamente no perfil da FullCar no Google.</p></div></div></section>
 <section id="localizacao" class="wrap split"><div><p class="eyebrow">Localização e contato</p><h2>Encontre a FullCar.</h2><div id="business"></div><a class="button" id="directions" href="https://share.google/DHgtim5S2BktjUpjo">Abrir perfil no Google</a></div><div id="map"></div></section>
 <section id="agendamento" class="band"><div class="wrap split booking"><div><p class="eyebrow">Orçamento e agendamento</p><h2>Vamos cuidar do seu veículo?</h2><p>Envie seus dados e sua preferência de data. A oficina confirma a disponibilidade pelo contato informado.</p></div>
-<form id="request"><div class="fields"><label>Nome completo<input name="name" autocomplete="name" maxlength="100" required></label><label>Telefone ou WhatsApp<input name="phone" autocomplete="tel" type="tel" maxlength="25" required></label><label>Marca<input name="make" maxlength="60" required></label><label>Modelo<input name="model" maxlength="60" required></label><label>Ano<input name="year" type="number" min="1900" max="2100" required></label><label>Serviço<select name="service" required></select></label><label>Data de preferência<input name="date" type="date" required></label><label>Horário disponível<select name="time"><option value="">A combinar</option></select></label><label class="full">Observações<textarea name="notes" maxlength="1000" rows="3"></textarea></label></div>
+<form id="request">
+<fieldset><legend>Seus dados</legend><div class="fields">
+<label>Nome completo<input name="name" autocomplete="name" maxlength="100" required></label>
+<label>Telefone ou WhatsApp<input name="phone" autocomplete="tel" type="tel" maxlength="25" required></label>
+</div></fieldset>
+<fieldset><legend>Seu veículo</legend><div class="fields">
+<label>Marca<input name="make" maxlength="60" required></label>
+<label>Modelo<input name="model" maxlength="60" required></label>
+<label>Ano<input name="year" type="number" inputmode="numeric" min="1900" max="2100" required></label>
+</div></fieldset>
+<fieldset><legend>Detalhes do atendimento</legend><div class="fields">
+<label class="full">Serviço<select name="service" required><option value="" selected disabled>Selecione um serviço</option></select></label>
+<label class="full">Data de preferência<input name="date" type="date" required></label>
+<label class="full">Horário disponível<select name="time"><option value="">A combinar</option></select></label>
+<label class="full">Observações (opcional)<textarea name="notes" maxlength="1000" rows="3"></textarea></label>
+</div></fieldset>
 <p class="small">Seus dados serão usados para responder e organizar o atendimento. <a href="/privacidade">Política de privacidade</a></p><button type="submit" class="button primary">Enviar solicitação</button><p id="request-status" role="status"></p></form></div></section>
 </main>
 <footer class="wrap"><a class="brand" href="#inicio"><img src="/fullcar.jpg" alt="FullCar Auto Service"></a><div><a href="#servicos">Serviços</a><a href="#localizacao">Contato</a><a id="footer-instagram" hidden>Instagram</a><a href="/privacidade">Privacidade</a></div><small>© FullCar Auto Service. Todos os direitos reservados.</small></footer>

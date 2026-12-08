@@ -11,3 +11,141 @@ main>section,.band>.wrap{padding-block:clamp(4rem,9vw,8rem)}.band{border-block:1
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}.drive{height:auto}.hero{position:relative}}
 .admin h1{font-size:clamp(2.4rem,7vw,5rem)}.admin h2{font-size:2rem;margin-top:2rem}.admin-row{border:1px solid var(--line);padding:1rem;margin:.75rem 0}.admin-row>summary{cursor:pointer;font-weight:700}.admin .fields{margin:1rem 0}.admin form>.button{margin-top:.6rem}.admin fieldset{border:1px solid var(--line);min-width:0}.admin #status{color:#fcb3b8}.business-hours{white-space:pre-line}#business .button{margin:0 .65rem .65rem 0}#map{min-width:0}
 @media(min-width:681px){.hero h1{max-width:12ch;font-size:clamp(3rem,5.25vw,5.5rem)}.hero-content{padding-bottom:38px}.stage:after{background:linear-gradient(90deg,#08080a 1%,#08080ae6 29%,#08080a2a 59%,transparent),linear-gradient(0deg,#08080a,transparent 25%)}#car{right:-15%}} @media(max-height:710px) and (min-width:681px){.hero h1{font-size:clamp(2.6rem,4.8vw,4.65rem)}.hero-logo{width:235px}} .stage{background:radial-gradient(ellipse 37% 9% at 72% 76%,#030304 12%,transparent 100%),radial-gradient(ellipse at 76% 64%,#53141c 0%,#260d15 24%,#100c12 51%,#08080a 80%)}
+
+/* Controles com face chanfrada e uma base visível. */
+.button, .menu, #service-list button {
+  --button-top: #292b31;
+  --button-bottom: #101115;
+  --button-edge: #60616b;
+  --button-base: #050506;
+  border: 1px solid var(--button-edge);
+  border-top-color: color-mix(in srgb, var(--button-edge), #fff 26%);
+  border-bottom-color: var(--button-base);
+  background: linear-gradient(180deg, var(--button-top), var(--button-bottom));
+  box-shadow: inset 0 1px #ffffff29, inset 0 -1px #0008,
+    0 5px 0 var(--button-base), 0 8px 13px #0007;
+  transition: transform .16s, box-shadow .16s, filter .16s;
+}
+:is(.button, .menu, #service-list button):hover {
+  background: linear-gradient(180deg, var(--button-top), var(--button-bottom));
+  border-color: var(--button-edge);
+  filter: brightness(1.17);
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px #ffffff37, 0 7px 0 var(--button-base), 0 11px 15px #0008;
+}
+:is(.button, .menu, #service-list button):active {
+  transform: translateY(4px);
+  box-shadow: inset 0 1px 3px #0008, 0 1px 0 var(--button-base);
+}
+.button.primary {
+  --button-top: #d90818;
+  --button-bottom: #9b0611;
+  --button-edge: #ff5c67;
+  --button-base: #65020a;
+}
+.button.whatsapp {
+  --button-top: #215b48;
+  --button-bottom: #12382e;
+  --button-edge: #4a8b74;
+  --button-base: #081e19;
+}
+#service-list { display: grid; align-content: start; gap: .7rem; }
+#service-list button {
+  border: 1px solid #3b3c43;
+  border-top-color: #5b5c65;
+  border-left: 3px solid transparent;
+  min-height: 48px;
+  padding: .75rem 1rem;
+  color: var(--white);
+}
+#service-list button[aria-pressed="true"] {
+  --button-top: #432329;
+  --button-bottom: #1a1217;
+  --button-edge: #ab474e;
+  border-left-color: #ff4250;
+  border-top-color: #ab474e;
+  background: linear-gradient(180deg, var(--button-top), var(--button-bottom));
+}
+
+/* Players oficiais ficam na própria galeria e carregam ao se aproximar da tela. */
+.reel { padding: .8rem; justify-content: flex-start; background: #141418; }
+.reel::before { margin-bottom: 0; }
+.reel iframe {
+  aspect-ratio: 9 / 16;
+  height: auto;
+  min-height: 350px;
+  background: #08080a;
+}
+.reel .button { margin: auto 0 .25rem; }
+
+#review-panel {
+  background: linear-gradient(145deg, #28252c, #151518 70%);
+  border: 1px solid #48434b;
+  border-left: 3px solid var(--red);
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  box-shadow: inset 0 1px #ffffff19, 0 18px 32px #0005;
+}
+.review-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: .45rem .8rem; }
+.review-score strong { font: 800 clamp(3.5rem, 8vw, 6rem)/.92 system-ui, sans-serif; letter-spacing: -.08em; }
+.review-score .score-scale { color: var(--silver); font-size: 1.1rem; }
+.review-count { flex-basis: 100%; margin: .35rem 0; }
+#review-panel .stars { font-size: 1.15rem; margin-bottom: .5rem; }
+#review-panel blockquote { color: var(--white); font-size: clamp(1.2rem, 2.6vw, 1.85rem); line-height: 1.32; margin: .45rem 0 .75rem; }
+#review-panel .actions { margin-bottom: .4rem; }
+
+.booking { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+#request {
+  background: linear-gradient(140deg, #232327, #121215 67%);
+  border: 1px solid #424249;
+  border-top: 3px solid var(--red);
+  padding: clamp(1rem, 3vw, 2rem);
+  min-width: 0;
+  box-shadow: inset 0 1px #ffffff16, 0 18px 34px #0006;
+}
+#request fieldset {
+  border: 0;
+  border-bottom: 1px solid #ffffff26;
+  margin: 0 0 1.05rem;
+  padding: 0 0 1.1rem;
+  min-inline-size: 0;
+}
+#request legend { font-weight: 750; padding: 0; margin-bottom: .6rem; }
+#request label { color: var(--silver); font-size: .9rem; min-width: 0; }
+#request :is(input, select, textarea) {
+  color: var(--white);
+  background-color: #101014;
+  border-color: #616169;
+  min-height: 48px;
+  font-size: 1rem;
+  box-shadow: inset 0 2px 5px #0008;
+}
+#request :is(input, select, textarea):focus { border-color: #ff6876; }
+#request select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 2.25rem;
+  background-image: linear-gradient(45deg, transparent 50%, #ee98a0 50%),
+    linear-gradient(135deg, #ee98a0 50%, transparent 50%);
+  background-position: right 1.17rem center, right .85rem center;
+  background-size: .35rem .35rem;
+  background-repeat: no-repeat;
+}
+#request input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  padding: .45rem;
+  border: 1px solid #ffffff35;
+  border-radius: .15rem;
+  background-color: #323238;
+}
+#request .button { margin-bottom: .4rem; }
+#request .small { margin-top: 0; }
+@media (max-width: 680px) {
+  .booking { grid-template-columns: 1fr; }
+  .reel iframe { max-height: 610px; }
+}
+@media (max-width: 390px) {
+  #request .fields { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.button, .menu, #service-list button):is(:hover, :active) { transform: none; }
+}

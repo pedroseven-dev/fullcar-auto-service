@@ -104,16 +104,14 @@ function setupMedia(entries){
   const title=create('strong',item.title);
   card.append(title);
   if(item.type==='instagram'){
-   const button=create('button','Reproduzir','button');
-   button.onclick=()=>{
-    const frame=create('iframe');
-    const base=new URL(item.url);
-    frame.title=item.title;
-    frame.src=base.origin+base.pathname.replace(/\/$/,'')+'/embed/';
-    frame.allow='autoplay; encrypted-media; picture-in-picture';frame.allowFullscreen=true;
-    card.insertBefore(frame,button);button.remove();
-   };
-   card.append(button,link('Abrir no Instagram',item.url));
+   const frame=create('iframe');
+   const base=new URL(item.url);
+   frame.title=item.title;
+   frame.src='https://www.instagram.com'+base.pathname.replace(/\/$/,'')+'/embed/';
+   frame.loading='lazy';
+   frame.allow='autoplay; encrypted-media; picture-in-picture';
+   frame.allowFullscreen=true;
+   card.append(frame,link('Abrir no Instagram',item.url));
   }else if(item.type==='image'){
    const image=create('img');image.alt=item.title;image.src=item.url;image.loading='lazy';card.append(image);
   }else{
@@ -128,8 +126,10 @@ function setupReviews(business,reviews){
  const panel=$('review-panel');
  if(!reviews.length&&business.rating==null&&business.reviewCount==null)return;
  panel.replaceChildren();
- const summary=[business.rating!=null?business.rating.toLocaleString('pt-BR')+' de 5':'',business.reviewCount!=null?business.reviewCount.toLocaleString('pt-BR')+' avaliações':''].filter(Boolean);
- if(summary.length)panel.append(create('strong',summary.join(' · ')));
+ const score=create('div',null,'review-score');
+ if(business.rating!=null)score.append(create('strong',business.rating.toLocaleString('pt-BR')),create('span','de 5','score-scale'));
+ if(business.reviewCount!=null)score.append(create('p',business.reviewCount.toLocaleString('pt-BR')+' avaliações no Google','review-count'));
+ if(score.childElementCount)panel.append(score);
  if(!reviews.length)return;
  const body=create('div');body.setAttribute('aria-live','polite');
  panel.append(body);
