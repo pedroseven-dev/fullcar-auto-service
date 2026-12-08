@@ -203,29 +203,28 @@ function setupReviews(business,reviews){
 }
 function setupBusiness(b){
  const target=$('business');
+ const actions=$('contact-actions');
+ const directions=$('directions');
  if(b.address)target.append(create('p',b.address));
  if(b.hours)target.append(create('p',b.hours,'business-hours'));
- if(b.phone)target.append(link('Ligar para a oficina','tel:+'+b.phone));
+ if(b.phone)actions.insertBefore(link('Ligar para a oficina','tel:+'+b.phone),directions);
  if(b.whatsapp){
   external($('whatsapp'),'https://wa.me/'+b.whatsapp);
-  target.append(link('Falar no WhatsApp','https://wa.me/'+b.whatsapp));
+  actions.insertBefore(link('Falar no WhatsApp','https://wa.me/'+b.whatsapp),directions);
  }
  external($('footer-instagram'),b.instagram);
- if(b.instagram)target.append(link('Instagram',b.instagram));
+ if(b.instagram)actions.insertBefore(link('Instagram',b.instagram),directions);
  if(b.address||b.placeId){
   const query=encodeURIComponent((b.address?'FullCar Auto Service, '+b.address:'FullCar Auto Service'));
   const id=b.placeId?'&destination_place_id='+encodeURIComponent(b.placeId):'';
   const button=$('directions');
   button.textContent='Traçar rota';
   external(button,'https://www.google.com/maps/dir/?api=1&destination='+query+id);
-  const trigger=create('button','Carregar mapa','button');
-  trigger.onclick=()=>{
-   const frame=create('iframe');
-   frame.title='Localização da FullCar';
-   frame.src='https://maps.google.com/maps?q='+(b.placeId?'place_id:'+encodeURIComponent(b.placeId):query)+'&output=embed';
-   $('map').replaceChildren(frame);
-  };
-  $('map').append(trigger);
+  const frame=create('iframe');
+  frame.title='Localização da FullCar';
+  frame.loading='lazy';
+  frame.src='https://maps.google.com/maps?q='+(b.placeId?'place_id:'+encodeURIComponent(b.placeId):query)+'&output=embed';
+  $('map').replaceChildren(frame);
  }else external($('directions'),b.google);
 }
 api('/api/content').then(({services,media,business,reviews})=>{
