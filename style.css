@@ -210,3 +210,32 @@ main>section,.band>.wrap{padding-block:clamp(4rem,9vw,8rem)}.band{border-block:1
 @media (prefers-reduced-motion: reduce) {
   .item3d-in, .item3d img { transform: none; }
 }
+
+/* Contatos com a mesma largura e mapa integrado à paleta do site. */
+#localizacao { align-items: start; }
+#localizacao .contact-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .9rem .75rem;
+  margin: 1.25rem 0 .4rem;
+  max-width: 32rem;
+}
+#localizacao .contact-actions .button {
+  min-height: 48px;
+  margin: 0;
+  padding-inline: .55rem;
+  text-align: center;
+}
+#map { min-width: 0; }
+#map iframe {
+  display: block;
+  width: 100%;
+  height: clamp(320px, 39vw, 440px);
+  border: 1px solid #424950;
+  background: #f5f5f5;
+  color-scheme: light;
+  filter: invert(.91) hue-rotate(180deg) saturate(.82);
+}
+@media (max-width: 680px) {
+  #map:has(iframe) { margin-top: .5rem; }
+}
