@@ -181,7 +181,6 @@ main>section,.band>.wrap{padding-block:clamp(4rem,9vw,8rem)}.band{border-block:1
   background: linear-gradient(90deg,#08080a 4%,#08080af0 27%,#08080a5c 50%,transparent 75%),
     linear-gradient(0deg,#08080a,transparent 25%);
 }
-.hero-view-switch { position: absolute; bottom: 4%; right: 157px; z-index: 2; }
 .inspection { min-height: 450px; }
 .inspection .service-item {
   position: absolute;
@@ -193,18 +192,15 @@ main>section,.band>.wrap{padding-block:clamp(4rem,9vw,8rem)}.band{border-block:1
 }
 .service-item .item3d-in { width: min(440px, 100%); }
 .service-item img { max-height: 438px; object-fit: contain; }
-.inspect-copy .service-view-switch { margin: .65rem 0 .2rem; }
 @media (max-width: 680px) {
   .stage .hero-item { inset: 37% -12% 0 -12%; }
   .hero-item img { object-position: 58% center; }
   .stage:has(.hero-item:not([hidden]))::after {
     background: linear-gradient(180deg,#08080a 34%,#08080a2b 60%,transparent 79%,#08080a);
   }
-  .hero-view-switch { bottom: 2%; right: 110px; min-height: 36px; font-size: .75rem; padding: .3rem .55rem; }
   .inspection { min-height: 0; }
   .inspection .service-item { position: relative; inset: auto; min-height: 260px; }
   .inspection .service-item img { max-height: 330px; }
-  .inspection canvas { position: relative; width: 100%; height: 290px; }
   .inspect-copy { position: relative; inset: auto; width: auto; margin: 0 .75rem .75rem; }
 }
 @media (prefers-reduced-motion: reduce) {

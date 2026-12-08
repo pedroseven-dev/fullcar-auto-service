@@ -205,40 +205,6 @@ for(const item of document.querySelectorAll('.item3d')){
  });
 }
 let selectedPart=0;
-let inspector;
-function setupViewSwitch(id,image,canvas,hero=false){
- const button=$(id);
- let instance;
- button.onclick=async()=>{
-  if(!canvas.hidden){
-   canvas.hidden=true;
-   image.hidden=false;
-   button.setAttribute('aria-pressed','false');
-   button.textContent='Explorar modelo 3D';
-   return;
-  }
-  button.disabled=true;
-  try{
-   if(!instance){
-    const {mount}=await import('./scene.js');
-    instance=mount(canvas,hero);
-    if(!instance)throw Error('WebGL indisponível');
-    if(!hero)inspector=instance;
-   }
-   if(!hero)inspector.setPart(selectedPart);
-   image.hidden=true;
-   canvas.hidden=false;
-   button.setAttribute('aria-pressed','true');
-   button.textContent='Voltar à imagem';
-  }catch{
-   button.textContent='Modelo 3D indisponível';
-   return;
-  }
-  button.disabled=false;
- };
-}
-setupViewSwitch('hero-view-switch',$('hero-item'),$('car'),true);
-setupViewSwitch('service-view-switch',$('service-item'),$('component'));
 
 function setupServices(services){
  const list=$('service-list');
@@ -255,7 +221,6 @@ function setupServices(services){
    const source='./itens/'+itemFiles[selectedPart]+'.jpg';
    if(photo.getAttribute('src')!==source)photo.src=source;
    photo.alt='Ilustração de '+service.name.toLowerCase();
-   inspector?.setPart(selectedPart);
    $('quote').onclick=()=>{selectService(service.id);};
   };
   list.append(button);
