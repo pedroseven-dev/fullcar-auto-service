@@ -67,19 +67,64 @@ form.onsubmit=async event=>{
  }finally{submit.disabled=false;}
 };
 
-let selectedPart=0, inspector;
-const scene=()=>import('./scene.js');
-const lazy3d=new IntersectionObserver(entries=>{
- for(const entry of entries)if(entry.isIntersecting){
-  const canvas=entry.target;
-  lazy3d.unobserve(canvas);
-  scene().then(({mount})=>{
-   const instance=mount(canvas,canvas.id==='car');
-   if(canvas.id==='component'){inspector=instance;inspector?.setPart(selectedPart);}
-  }).catch(()=>{canvas.hidden=true;});
+const itemFiles=['mecanica','alinhamento','balanceamento','freio','suspensao','injecao','pneus','carros'];
+const itemsObserver=new IntersectionObserver(entries=>{
+ for(const entry of entries){
+  entry.target.classList.toggle('item3d-visible',entry.isIntersecting);
  }
-},{rootMargin:'160px'});
-['car','component'].forEach(id=>lazy3d.observe($(id)));
+},{threshold:.15});
+for(const item of document.querySelectorAll('.item3d')){
+ const inner=item.querySelector('.item3d-in');
+ itemsObserver.observe(item);
+ item.addEventListener('pointermove',event=>{
+  if(event.pointerType!=='mouse'||reduced.matches)return;
+  const box=item.getBoundingClientRect();
+  const x=(event.clientX-box.left)/box.width-.5;
+  const y=(event.clientY-box.top)/box.height-.5;
+  inner.style.setProperty('--item-tilt-x',-y*18+'deg');
+  inner.style.setProperty('--item-tilt-y',x*22+'deg');
+ });
+ item.addEventListener('pointerleave',()=>{
+  inner.style.removeProperty('--item-tilt-x');
+  inner.style.removeProperty('--item-tilt-y');
+ });
+}
+let selectedPart=0;
+let inspector;
+function setupViewSwitch(id,image,canvas,hero=false){
+ const button=$(id);
+ let instance;
+ button.onclick=async()=>{
+  if(!canvas.hidden){
+   canvas.hidden=true;
+   image.hidden=false;
+   button.setAttribute('aria-pressed','false');
+   button.textContent='Explorar modelo 3D';
+   return;
+  }
+  button.disabled=true;
+  try{
+   if(!instance){
+    const {mount}=await import('./scene.js');
+    instance=mount(canvas,hero);
+    if(!instance)throw Error('WebGL indisponível');
+    if(!hero)inspector=instance;
+   }
+   if(!hero)inspector.setPart(selectedPart);
+   image.hidden=true;
+   canvas.hidden=false;
+   button.setAttribute('aria-pressed','true');
+   button.textContent='Voltar à imagem';
+  }catch{
+   button.textContent='Modelo 3D indisponível';
+   return;
+  }
+  button.disabled=false;
+ };
+}
+setupViewSwitch('hero-view-switch',$('hero-item'),$('car'),true);
+setupViewSwitch('service-view-switch',$('service-item'),$('component'));
+
 function setupServices(services){
  const list=$('service-list');
  for(const service of services){
@@ -90,7 +135,12 @@ function setupServices(services){
    button.setAttribute('aria-pressed','true');
    $('service-name').textContent=service.name;$('service-description').textContent=service.description;
    $('part-label').textContent=methods[service.part];
-   selectedPart=service.part;inspector?.setPart(selectedPart);
+   selectedPart=service.part;
+   const photo=$('part-photo');
+   const source='./itens/'+itemFiles[selectedPart]+'.jpg';
+   if(photo.getAttribute('src')!==source)photo.src=source;
+   photo.alt='Ilustração de '+service.name.toLowerCase();
+   inspector?.setPart(selectedPart);
    $('quote').onclick=()=>{form.elements.service.value=service.id;};
   };
   list.append(button);

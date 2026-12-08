@@ -195,6 +195,10 @@ function block(input){
  });
 }
 const files={'/':['public/index.html','text/html'],'/painel':['public/admin.html','text/html'],'/privacidade':['public/privacy.html','text/html'],'/style.css':['public/style.css','text/css'],'/site.js':['public/site.js','text/javascript'],'/scene.js':['public/scene.js','text/javascript'],'/admin.js':['public/admin.js','text/javascript'],'/fullcar.jpg':['public/fullcar.jpg','image/jpeg'],'/icon.svg':['public/icon.svg','image/svg+xml']};
+for(const item of ['hero','mecanica','alinhamento','balanceamento','freio','suspensao','injecao','pneus','carros']){
+ const path='/itens/'+item+'.jpg';
+ files[path]=['public'+path,'image/jpeg'];
+}
 const mime=value=>value.startsWith('text/')?value+'; charset=utf-8':value;
 const json=(res,value,status=200)=>{res.writeHead(status,{'Content-Type':mime('application/json')+'; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(value));};
 function serve(req,res,path){
