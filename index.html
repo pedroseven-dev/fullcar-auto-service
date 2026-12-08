@@ -5,8 +5,8 @@
 <title>FullCar Auto Service | Manutenção automotiva</title>
 <meta name="description" content="Manutenção automotiva para veículos nacionais e importados. Conheça os serviços da FullCar e solicite atendimento.">
 <meta property="og:title" content="FullCar Auto Service"><meta property="og:description" content="Tecnologia, precisão e excelência para o seu veículo."><meta property="og:type" content="website"><meta property="og:image" content="https://pedroseven-dev.github.io/fullcar-auto-service/fullcar.jpg">
-<link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./style.css?v=mapa-escuro">
-<script type="module" src="./site.js?v=mapa-escuro"></script>
+<link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./style.css?v=seletores">
+<script type="module" src="./site.js?v=seletores"></script>
 <link rel="canonical" href="https://pedroseven-dev.github.io/fullcar-auto-service/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"AutoRepair","name":"FullCar Auto Service","url":"https://pedroseven-dev.github.io/fullcar-auto-service/","image":"https://pedroseven-dev.github.io/fullcar-auto-service/fullcar.jpg","address":"Av. Vereador José Monteiro, 2094, Qd. 15, Lt. 07, Setor Negrão de Lima, Goiânia – GO, 74650-300","telephone":"+5562984391697","hasMap":"https://share.google/DHgtim5S2BktjUpjo"}</script>
 </head>
@@ -41,8 +41,8 @@
 <label>Ano<input name="year" type="number" inputmode="numeric" min="1900" max="2100" required></label>
 </div></fieldset>
 <fieldset><legend>Detalhes do atendimento</legend><div class="fields">
-<label class="full">Serviço<select name="service" required><option value="" selected disabled>Selecione um serviço</option></select></label>
-<label class="full">Data de preferência<input name="date" type="date" required></label>
+<div class="full picker-field"><label for="service-field">Serviço</label><select name="service" id="service-field" required><option value="" selected disabled>Selecione um serviço</option></select></div>
+<div class="full picker-field"><label for="date-field">Data de preferência</label><input name="date" id="date-field" type="date" required></div>
 
 <label class="full">Observações (opcional)<textarea name="notes" maxlength="1000" rows="3"></textarea></label>
 </div></fieldset>
