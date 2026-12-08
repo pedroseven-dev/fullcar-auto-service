@@ -41,30 +41,20 @@ counter.observe($('count'));
 const form=$('request');
 const initialDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
 form.elements.date.min=initialDate;
-let loadingSlots=0;
-async function slots(){
- const call=++loadingSlots,time=form.elements.time,date=form.elements.date.value;
- time.replaceChildren(new Option('A combinar',''));
- if(!date)return;
- try{
-  const list=await api('/api/slots?date='+encodeURIComponent(date));
-  if(call===loadingSlots)for(const hour of list)time.add(new Option(hour,hour));
- }catch(error){if(call===loadingSlots)$('request-status').textContent=error.message;}
-}
-form.elements.date.addEventListener('change',()=>{ $('request-status').textContent='';void slots(); });
-form.onsubmit=async event=>{
+form.onsubmit=event=>{
  event.preventDefault();
- const submit=form.querySelector('button[type=submit]');
- submit.disabled=true;
- const status=$('request-status');
- try{
-  const data=await api('/api/requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});
-  form.reset();void slots();
-  status.textContent='Pedido recebido. A oficina entrará em contato para confirmar. Protocolo '+data.id.slice(0,8).toUpperCase()+'.';
- }catch(error){
-  status.textContent=error.message||'Não foi possível enviar o pedido.';
-  void slots();
- }finally{submit.disabled=false;}
+ const request=Object.fromEntries(new FormData(form));
+ const service=form.elements.service.selectedOptions[0].textContent;
+ const message=[
+  'Olá, FullCar! Gostaria de solicitar atendimento.',
+  'Nome: '+request.name,
+  'Telefone: '+request.phone,
+  'Veículo: '+request.make+' '+request.model+' ('+request.year+')',
+  'Serviço: '+service,
+  'Data de preferência: '+request.date.split('-').reverse().join('/'),
+  request.notes.trim()?'Observações: '+request.notes.trim():''
+ ].filter(Boolean).join('\n');
+ window.location.assign('https://wa.me/5562984391697?text='+encodeURIComponent(message));
 };
 
 let selectedPart=0, inspector;
@@ -178,6 +168,6 @@ function setupBusiness(b){
   $('map').append(trigger);
  }else external($('directions'),b.google);
 }
-api('/api/content').then(({services,media,business,reviews})=>{
+api('./content.json').then(({services,media,business,reviews})=>{
  setupServices(services);setupMedia(media);setupReviews(business,reviews);setupBusiness(business);
 }).catch(()=>{$('request-status').textContent='Não foi possível carregar os serviços. Atualize a página para tentar novamente.';});

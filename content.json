@@ -1,0 +1,100 @@
+{
+  "services": [
+    {
+      "id": "mecanica",
+      "name": "Mecânica em geral",
+      "description": "Diagnóstico e manutenção preventiva e corretiva do veículo.",
+      "part": 0
+    },
+    {
+      "id": "alinhamento",
+      "name": "Alinhamento",
+      "description": "Ajuste da geometria das rodas para melhorar a estabilidade e a dirigibilidade.",
+      "part": 1
+    },
+    {
+      "id": "balanceamento",
+      "name": "Balanceamento",
+      "description": "Correção de desequilíbrios que causam vibrações e desgaste irregular.",
+      "part": 2
+    },
+    {
+      "id": "freios",
+      "name": "Freios",
+      "description": "Inspeção e manutenção do sistema de frenagem.",
+      "part": 3
+    },
+    {
+      "id": "suspensao",
+      "name": "Suspensão",
+      "description": "Diagnóstico e manutenção dos componentes de estabilidade e conforto.",
+      "part": 4
+    },
+    {
+      "id": "injecao",
+      "name": "Injeção eletrônica",
+      "description": "Diagnóstico eletrônico e manutenção do gerenciamento do motor.",
+      "part": 5
+    },
+    {
+      "id": "pneus",
+      "name": "Pneus",
+      "description": "Manutenção, substituição e conservação dos pneus.",
+      "part": 6
+    },
+    {
+      "id": "veiculos",
+      "name": "Veículos nacionais e importados",
+      "description": "Atendimento especializado para diferentes marcas e modelos.",
+      "part": 7
+    }
+  ],
+  "media": [
+    {
+      "type": "instagram",
+      "url": "https://www.instagram.com/reel/DbaphSukc8X/",
+      "title": "Vídeo da oficina 1"
+    },
+    {
+      "type": "instagram",
+      "url": "https://www.instagram.com/reel/DbbFUJjj5jF/",
+      "title": "Vídeo da oficina 2"
+    },
+    {
+      "type": "instagram",
+      "url": "https://www.instagram.com/reel/DbdWUyNiIWz/",
+      "title": "Vídeo da oficina 3"
+    }
+  ],
+  "business": {
+    "address": "Av. Vereador José Monteiro, 2094, Qd. 15, Lt. 07, Setor Negrão de Lima, Goiânia – GO, 74650-300",
+    "hours": "Segunda a sexta, das 08:00 às 18:00\nSábado e domingo, fechado",
+    "phone": "5562984391697",
+    "whatsapp": "5562984391697",
+    "instagram": "https://www.instagram.com/fullcar_auto_service/",
+    "google": "https://share.google/DHgtim5S2BktjUpjo",
+    "reviewUrl": "https://www.google.com/search?q=FullCar+Auto+Service&kgmid=/g/11rrqjb_73#lrd=0x935ef349eb44df59:0x30d4a638a1f02696,3",
+    "rating": 4.9,
+    "reviewCount": 33
+  },
+  "reviews": [
+    {
+      "name": "Hiago Mendes",
+      "text": "Atendimento top, serviço show",
+      "stars": 5,
+      "date": ""
+    },
+    {
+      "name": "Priscila Quintian",
+      "text": "Sempre faço manutenção no meu carro na Fullcar.",
+      "stars": 5,
+      "date": ""
+    },
+    {
+      "name": "Thais Morais",
+      "text": "Atendimento rápido, ótimos profissionais",
+      "stars": 5,
+      "date": ""
+    }
+  ]
+}
