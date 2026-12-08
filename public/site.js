@@ -1,0 +1,183 @@
+const $=id=>document.getElementById(id);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const methods=['Motor','Rodas','Rodas','Freios','Suspensão','Motor','Pneus','Veículo completo'];
+const create=(tag,value,cls)=>{
+ const el=document.createElement(tag);
+ if(value)el.textContent=value;
+ if(cls)el.className=cls;
+ return el;
+};
+function external(el,url){if(url){el.href=url;el.target='_blank';el.rel='noopener noreferrer';el.hidden=false;}}
+function link(label,url,cls='button'){const el=create('a',label,cls);external(el,url);return el;}
+async function api(path,options){
+ const result=await fetch(path,options);
+ const data=await result.json();
+ if(!result.ok)throw Error(data.error);
+ return data;
+}
+const nav=$('nav'),menu=document.querySelector('.menu');
+menu.onclick=()=>menu.setAttribute('aria-expanded',String(nav.classList.toggle('open')));
+nav.addEventListener('click',()=>{nav.classList.remove('open');menu.setAttribute('aria-expanded','false');});
+const navObserver=new IntersectionObserver(entries=>{
+ for(const entry of entries)if(entry.isIntersecting){
+  nav.querySelector('[aria-current]')?.removeAttribute('aria-current');
+  nav.querySelector('a[href="#'+entry.target.id+'"]')?.setAttribute('aria-current','location');
+ }
+},{rootMargin:'-25% 0px -55% 0px'});
+document.querySelectorAll('section[id]').forEach(el=>navObserver.observe(el));
+const counter=new IntersectionObserver(([entry])=>{
+ if(!entry.isIntersecting)return;
+ counter.disconnect();
+ if(reduced.matches)return;
+ const start=performance.now();
+ function advance(now){
+  const progress=Math.min(1,(now-start)/950);
+  $('count').textContent=Math.round(4300*(1-(1-progress)**3)).toLocaleString('pt-BR')+'+';
+  if(progress<1)requestAnimationFrame(advance);
+ }
+ requestAnimationFrame(advance);
+},{threshold:.3});
+counter.observe($('count'));
+const form=$('request');
+const initialDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
+form.elements.date.min=initialDate;
+let loadingSlots=0;
+async function slots(){
+ const call=++loadingSlots,time=form.elements.time,date=form.elements.date.value;
+ time.replaceChildren(new Option('A combinar',''));
+ if(!date)return;
+ try{
+  const list=await api('/api/slots?date='+encodeURIComponent(date));
+  if(call===loadingSlots)for(const hour of list)time.add(new Option(hour,hour));
+ }catch(error){if(call===loadingSlots)$('request-status').textContent=error.message;}
+}
+form.elements.date.addEventListener('change',()=>{ $('request-status').textContent='';void slots(); });
+form.onsubmit=async event=>{
+ event.preventDefault();
+ const submit=form.querySelector('button[type=submit]');
+ submit.disabled=true;
+ const status=$('request-status');
+ try{
+  const data=await api('/api/requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+  form.reset();void slots();
+  status.textContent='Pedido recebido. A oficina entrará em contato para confirmar. Protocolo '+data.id.slice(0,8).toUpperCase()+'.';
+ }catch(error){
+  status.textContent=error.message||'Não foi possível enviar o pedido.';
+  void slots();
+ }finally{submit.disabled=false;}
+};
+
+let selectedPart=0, inspector;
+const scene=()=>import('./scene.js');
+const lazy3d=new IntersectionObserver(entries=>{
+ for(const entry of entries)if(entry.isIntersecting){
+  const canvas=entry.target;
+  lazy3d.unobserve(canvas);
+  scene().then(({mount})=>{
+   const instance=mount(canvas,canvas.id==='car');
+   if(canvas.id==='component'){inspector=instance;inspector?.setPart(selectedPart);}
+  }).catch(()=>{canvas.hidden=true;});
+ }
+},{rootMargin:'160px'});
+['car','component'].forEach(id=>lazy3d.observe($(id)));
+function setupServices(services){
+ const list=$('service-list');
+ for(const service of services){
+  const button=create('button',service.name);
+  button.type='button';button.setAttribute('aria-pressed','false');
+  button.onclick=()=>{
+   list.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
+   button.setAttribute('aria-pressed','true');
+   $('service-name').textContent=service.name;$('service-description').textContent=service.description;
+   $('part-label').textContent=methods[service.part];
+   selectedPart=service.part;inspector?.setPart(selectedPart);
+   $('quote').onclick=()=>{form.elements.service.value=service.id;};
+  };
+  list.append(button);
+  form.elements.service.add(new Option(service.name,service.id));
+ }
+ list.firstElementChild?.click();
+}
+function setupMedia(entries){
+ for(const item of entries){
+  const card=create('article',null,'reel');
+  const title=create('strong',item.title);
+  card.append(title);
+  if(item.type==='instagram'){
+   const button=create('button','Reproduzir','button');
+   button.onclick=()=>{
+    const frame=create('iframe');
+    const base=new URL(item.url);
+    frame.title=item.title;
+    frame.src=base.origin+base.pathname.replace(/\/$/,'')+'/embed/';
+    frame.allow='autoplay; encrypted-media; picture-in-picture';frame.allowFullscreen=true;
+    card.insertBefore(frame,button);button.remove();
+   };
+   card.append(button,link('Abrir no Instagram',item.url));
+  }else if(item.type==='image'){
+   const image=create('img');image.alt=item.title;image.src=item.url;image.loading='lazy';card.append(image);
+  }else{
+   const video=create('video');video.controls=true;video.preload='none';video.src=item.url;card.append(video);
+  }
+  $('reels').append(card);
+ }
+}
+function setupReviews(business,reviews){
+ external($('google-reviews'),business.google);
+ external($('review-link'),business.reviewUrl);
+ const panel=$('review-panel');
+ if(!reviews.length&&business.rating==null&&business.reviewCount==null)return;
+ panel.replaceChildren();
+ const summary=[business.rating!=null?business.rating.toLocaleString('pt-BR')+' de 5':'',business.reviewCount!=null?business.reviewCount.toLocaleString('pt-BR')+' avaliações':''].filter(Boolean);
+ if(summary.length)panel.append(create('strong',summary.join(' · ')));
+ if(!reviews.length)return;
+ const body=create('div');body.setAttribute('aria-live','polite');
+ panel.append(body);
+ let index=0;
+ function render(){
+  const {stars,text,name,date}=reviews[index];
+  const rating=create('p','★'.repeat(stars)+'☆'.repeat(5-stars),'stars');
+  rating.setAttribute('aria-label',stars+' de 5 estrelas');
+  const dateLabel=date?' · '+date.split('-').reverse().join('/'):'';
+  body.replaceChildren(rating,create('blockquote',text),create('small',name+dateLabel));
+  if(!reduced.matches)body.animate([{opacity:.15,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:275});
+ }
+ if(reviews.length>1){
+  const actions=create('div',null,'actions');
+  for(const [label,delta] of [['Anterior',-1],['Próxima',1]]){
+   const button=create('button',label,'button');button.onclick=()=>{index=(index+delta+reviews.length)%reviews.length;render();};actions.append(button);
+  }
+  panel.append(actions);
+ }
+ render();
+}
+function setupBusiness(b){
+ const target=$('business');
+ if(b.address)target.append(create('p',b.address));
+ if(b.hours)target.append(create('p',b.hours,'business-hours'));
+ if(b.phone)target.append(link('Ligar para a oficina','tel:+'+b.phone));
+ if(b.whatsapp){
+  external($('whatsapp'),'https://wa.me/'+b.whatsapp);
+  target.append(link('Falar no WhatsApp','https://wa.me/'+b.whatsapp));
+ }
+ external($('footer-instagram'),b.instagram);
+ if(b.instagram)target.append(link('Instagram',b.instagram));
+ if(b.address||b.placeId){
+  const query=encodeURIComponent((b.address?'FullCar Auto Service, '+b.address:'FullCar Auto Service'));
+  const id=b.placeId?'&destination_place_id='+encodeURIComponent(b.placeId):'';
+  const button=$('directions');
+  button.textContent='Traçar rota';
+  external(button,'https://www.google.com/maps/dir/?api=1&destination='+query+id);
+  const trigger=create('button','Carregar mapa','button');
+  trigger.onclick=()=>{
+   const frame=create('iframe');
+   frame.title='Localização da FullCar';
+   frame.src='https://maps.google.com/maps?q='+(b.placeId?'place_id:'+encodeURIComponent(b.placeId):query)+'&output=embed';
+   $('map').replaceChildren(frame);
+  };
+  $('map').append(trigger);
+ }else external($('directions'),b.google);
+}
+api('/api/content').then(({services,media,business,reviews})=>{
+ setupServices(services);setupMedia(media);setupReviews(business,reviews);setupBusiness(business);
+}).catch(()=>{$('request-status').textContent='Não foi possível carregar os serviços. Atualize a página para tentar novamente.';});
