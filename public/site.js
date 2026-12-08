@@ -41,6 +41,121 @@ counter.observe($('count'));
 const form=$('request');
 const initialDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
 form.elements.date.min=initialDate;
+
+function installPicker(field,id,placeholder,kind){
+ const group=field.parentElement;
+ const label=group.querySelector('label');
+ const trigger=create('button',null,'picker-trigger');
+ trigger.id=id+'-trigger';
+ trigger.type='button';
+ trigger.setAttribute('aria-expanded','false');
+ trigger.setAttribute('aria-controls',id);
+ label.htmlFor=trigger.id;
+ const value=create('span',placeholder);
+ trigger.append(value,create('span',null,'picker-icon '+kind));
+ trigger.lastElementChild.setAttribute('aria-hidden','true');
+ const panel=create('div',null,'picker-panel');
+ panel.id=id;
+ panel.hidden=true;
+ field.required=false;
+ field.hidden=true;
+ group.append(trigger,panel);
+ function close(focus=false){
+  panel.hidden=true;
+  trigger.setAttribute('aria-expanded','false');
+  if(focus)trigger.focus();
+ }
+ function open(){
+  for(const other of form.querySelectorAll('.picker-trigger[aria-expanded="true"]')){
+   if(other!==trigger)other.click();
+  }
+  panel.hidden=false;
+  trigger.setAttribute('aria-expanded','true');
+  panel.querySelector('button:not(:disabled)')?.focus();
+ }
+ trigger.onclick=()=>panel.hidden?open():close();
+ group.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!panel.hidden){event.preventDefault();close(true);}
+ });
+ group.addEventListener('focusout',event=>{
+  if(event.relatedTarget&&!group.contains(event.relatedTarget))close();
+ });
+ document.addEventListener('pointerdown',event=>{if(!group.contains(event.target))close();});
+ return {field,trigger,panel,close,display(text){value.textContent=text||placeholder;trigger.classList.toggle('has-value',Boolean(text));}};
+}
+const servicePicker=installPicker(form.elements.service,'service-options','Selecione um serviço','chevron');
+const datePicker=installPicker(form.elements.date,'date-calendar','Selecione uma data','calendar');
+const dateLocale=new Intl.DateTimeFormat('pt-BR',{dateStyle:'long',timeZone:'UTC'});
+const monthLocale=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'});
+const parseDay=value=>new Date(value+'T00:00:00Z');
+const dayValue=date=>date.toISOString().slice(0,10);
+const monthStart=date=>new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),1));
+let calendarMonth=monthStart(parseDay(initialDate));
+function selectService(value){
+ const field=servicePicker.field;
+ field.value=value;
+ if(field.selectedIndex===-1)field.selectedIndex=0;
+ servicePicker.display(field.value?field.selectedOptions[0].textContent:'');
+ for(const option of servicePicker.panel.querySelectorAll('button')){
+  option.setAttribute('aria-pressed',String(option.value===field.value));
+ }
+}
+function renderCalendar(){
+ const calendar=datePicker.panel;
+ const month=calendarMonth.getUTCMonth(), year=calendarMonth.getUTCFullYear();
+ const changeMonth=delta=>{
+  calendarMonth=new Date(Date.UTC(year,month+delta,1));
+  renderCalendar();
+  calendar.querySelector(delta>0?'.calendar-next':'.calendar-prev:not(:disabled)')?.focus();
+ };
+ const header=create('div',null,'calendar-heading');
+ const prev=create('button','‹','button calendar-prev'),next=create('button','›','button calendar-next');
+ [prev,next].forEach(button=>{button.type='button';});
+ prev.setAttribute('aria-label','Mês anterior');next.setAttribute('aria-label','Próximo mês');
+ prev.disabled=calendarMonth<=monthStart(parseDay(initialDate));
+ prev.onclick=()=>changeMonth(-1);next.onclick=()=>changeMonth(1);
+ const title=create('strong',monthLocale.format(calendarMonth));
+ title.setAttribute('aria-live','polite');
+ header.append(prev,title,next);
+ const days=create('div',null,'calendar-days');
+ for(const day of ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'])days.append(create('span',day));
+ for(let i=0;i<calendarMonth.getUTCDay();i++)days.append(create('span'));
+ const last=new Date(Date.UTC(year,month+1,0)).getUTCDate();
+ for(let day=1;day<=last;day++){
+  const date=new Date(Date.UTC(year,month,day));
+  const value=dayValue(date);
+  const button=create('button',String(day),'button calendar-day');
+  button.type='button';
+  button.disabled=value<initialDate;
+  button.setAttribute('aria-label',dateLocale.format(date));
+  button.setAttribute('aria-pressed',String(value===datePicker.field.value));
+  if(value===initialDate)button.setAttribute('aria-current','date');
+  button.onclick=()=>{
+   datePicker.field.value=value;
+   datePicker.display(dateLocale.format(date));
+   datePicker.field.dispatchEvent(new Event('change',{bubbles:true}));
+   datePicker.close(true);renderCalendar();
+  };
+  days.append(button);
+ }
+ calendar.replaceChildren(header,days);
+}
+renderCalendar();
+form.addEventListener('submit',event=>{
+ const missing=[servicePicker,datePicker].find(picker=>!picker.field.value);
+ if(!missing)return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ $('request-status').textContent=missing===servicePicker?'Selecione um serviço.':'Selecione uma data de preferência.';
+ if(missing.panel.hidden)missing.trigger.click();
+},true);
+form.addEventListener('reset',()=>queueMicrotask(()=>{
+ selectService('');
+ datePicker.display('');
+ calendarMonth=monthStart(parseDay(initialDate));
+ renderCalendar();
+}));
+
 let loadingSlots=0;
 async function slots(){
  const call=++loadingSlots,time=form.elements.time,date=form.elements.date.value;
@@ -141,10 +256,18 @@ function setupServices(services){
    if(photo.getAttribute('src')!==source)photo.src=source;
    photo.alt='Ilustração de '+service.name.toLowerCase();
    inspector?.setPart(selectedPart);
-   $('quote').onclick=()=>{form.elements.service.value=service.id;};
+   $('quote').onclick=()=>{selectService(service.id);};
   };
   list.append(button);
-  form.elements.service.add(new Option(service.name,service.id));
+  if(service.id!=='veiculos'){
+   form.elements.service.add(new Option(service.name,service.id));
+   const option=create('button',service.name,'button');
+   option.type='button';
+   option.value=service.id;
+   option.setAttribute('aria-pressed','false');
+   option.onclick=()=>{selectService(service.id);servicePicker.close(true);};
+   servicePicker.panel.append(option);
+  }
  }
  list.firstElementChild?.click();
 }
