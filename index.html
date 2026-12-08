@@ -5,8 +5,8 @@
 <title>FullCar Auto Service | Manutenção automotiva</title>
 <meta name="description" content="Manutenção automotiva para veículos nacionais e importados. Conheça os serviços da FullCar e solicite atendimento.">
 <meta property="og:title" content="FullCar Auto Service"><meta property="og:description" content="Tecnologia, precisão e excelência para o seu veículo."><meta property="og:type" content="website"><meta property="og:image" content="https://pedroseven-dev.github.io/fullcar-auto-service/fullcar.jpg">
-<link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./style.css?v=31492cd">
-<script type="module" src="./site.js?v=31492cd"></script>
+<link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./style.css?v=itens3d">
+<script type="module" src="./site.js?v=itens3d"></script>
 <link rel="canonical" href="https://pedroseven-dev.github.io/fullcar-auto-service/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"AutoRepair","name":"FullCar Auto Service","url":"https://pedroseven-dev.github.io/fullcar-auto-service/","image":"https://pedroseven-dev.github.io/fullcar-auto-service/fullcar.jpg","address":"Av. Vereador José Monteiro, 2094, Qd. 15, Lt. 07, Setor Negrão de Lima, Goiânia – GO, 74650-300","telephone":"+5562984391697","hasMap":"https://share.google/DHgtim5S2BktjUpjo"}</script>
 </head>
@@ -14,7 +14,8 @@
 <header class="top"><a href="#inicio" class="brand"><img src="./fullcar.jpg" alt="FullCar Auto Service"></a><button class="menu" aria-controls="nav" aria-expanded="false">Menu</button><nav id="nav"><a href="#inicio">Início</a><a href="#sobre">Sobre nós</a><a href="#servicos">Serviços</a><a href="#galeria">Galeria</a><a href="#avaliacoes">Avaliações</a><a href="#localizacao">Localização</a><a class="button" href="#agendamento">Agendamento</a></nav></header>
 <main>
 <div class="drive"><section id="inicio" class="hero">
-<div class="stage"><canvas id="car" aria-label="Modelo tridimensional de um carro esportivo"></canvas></div>
+<div class="stage"><div class="item3d hero-item" id="hero-item"><div class="item3d-in"><img src="./itens/hero.jpg" alt="Oficina iluminada em vermelho com um carro no elevador" width="1280" height="720" fetchpriority="high"></div></div><canvas id="car" aria-label="Modelo tridimensional de um carro esportivo" hidden></canvas></div>
+<button class="button hero-view-switch" id="hero-view-switch" type="button" aria-pressed="false" aria-controls="car">Explorar modelo 3D</button>
 <div class="hero-content wrap"><div class="hero-logo"><img src="./fullcar.jpg" alt="FullCar Auto Service"></div>
 <h1>Tecnologia, precisão<br> e excelência <em>para o seu veículo.</em></h1>
 <p>Especialistas em manutenção automotiva nacional e importada, com mais de 4.300 serviços concluídos.</p>
@@ -23,7 +24,7 @@
 <section id="sobre" class="wrap split"><div><p class="eyebrow">Sobre a FullCar</p><h2>Precisão em cada serviço.</h2><p>Do diagnóstico eletrônico à geometria das rodas, cuidamos dos sistemas que definem a segurança, o desempenho e o conforto do seu veículo.</p></div><div class="stat"><strong id="count">4.300+</strong><span>serviços concluídos</span><small>Veículos nacionais e importados</small></div></section>
 <section id="servicos" class="band"><div class="wrap">
 <p class="eyebrow">Serviços automotivos</p><h2>Conheça o que cuidamos.</h2>
-<div class="service-grid"><div id="service-list"></div><div class="inspection"><canvas id="component" aria-label="Modelo tridimensional do componente selecionado"></canvas><div class="inspect-copy"><p id="part-label" class="eyebrow"></p><h3 id="service-name"></h3><p id="service-description"></p><a class="button primary" id="quote" href="#agendamento">Solicitar orçamento</a></div></div></div>
+<div class="service-grid"><div id="service-list"></div><div class="inspection"><div class="item3d service-item" id="service-item"><div class="item3d-in"><img id="part-photo" src="./itens/mecanica.jpg" alt="Motor automotivo" width="740" height="740" loading="lazy" decoding="async"></div></div><canvas id="component" aria-label="Modelo tridimensional do componente selecionado" hidden></canvas><div class="inspect-copy"><p id="part-label" class="eyebrow"></p><h3 id="service-name"></h3><p id="service-description"></p><a class="button primary" id="quote" href="#agendamento">Solicitar orçamento</a><button class="button service-view-switch" id="service-view-switch" type="button" aria-pressed="false" aria-controls="component">Explorar modelo 3D</button></div></div></div>
 </div></section>
 <section id="galeria" class="wrap"><p class="eyebrow">Galeria</p><h2>Por dentro da FullCar.</h2><div class="reels" id="reels"></div></section>
 <section id="avaliacoes" class="band"><div class="wrap split"><div><p class="eyebrow">Avaliações no Google</p><h2>A experiência de quem já passou pela oficina.</h2><div class="actions"><a class="button" id="google-reviews" href="https://share.google/DHgtim5S2BktjUpjo">Ver no Google</a><a class="button" id="review-link" hidden>Avaliar a FullCar</a></div></div><div id="review-panel"><p>Consulte as avaliações diretamente no perfil da FullCar no Google.</p></div></div></section>
