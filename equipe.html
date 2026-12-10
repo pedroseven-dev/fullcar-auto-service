@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="robots" content="noindex,nofollow">
+ <title>Painel da equipe | FullCar</title>
+ <link rel="icon" href="./icon.svg">
+ <link rel="stylesheet" href="./style.css?v=hero-mobile">
+ <style>
+  body { min-height:100vh; }
+  .team-header { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding-block:1rem; }
+  .team-main { padding-bottom:2rem; }
+  .team-main iframe { width:100%; height:clamp(620px,78svh,1080px); display:block; border:1px solid #4e4e57; background:#18181b; }
+  .team-access { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem 1rem; padding-block:.75rem; }
+  .team-access p { margin:0; }
+ </style>
+</head>
+<body>
+ <header class="wrap team-header">
+  <a class="brand" href="./" aria-label="Início da FullCar"><img src="./studio/marca.webp" alt="FullCar Auto Service" width="535" height="136"></a>
+  <a class="button" href="./">Voltar ao site</a>
+ </header>
+ <main class="wrap team-main" data-panel="https://script.google.com/macros/s/AKfycbyFbYRBojnmvXjaRvOijP2WO3AnfKAEosB8RTytOY0f9XNcQv9w5zucWMi10oZhyRP4/exec?painel=1">
+  <div class="team-access">
+   <p id="team-status" role="status">Carregando painel da equipe…</p>
+   <a id="team-login" class="button" href="https://script.google.com/macros/s/AKfycbyFbYRBojnmvXjaRvOijP2WO3AnfKAEosB8RTytOY0f9XNcQv9w5zucWMi10oZhyRP4/exec?painel=1">Acessar pelo Google</a>
+  </div>
+  <iframe id="team-frame" title="Painel privado da FullCar"></iframe>
+ </main>
+ <script>
+  const frame=document.querySelector('#team-frame');
+  const status=document.querySelector('#team-status');
+  if(window.top===window){
+   const login=document.querySelector('#team-login');
+   const timeout=setTimeout(()=>{status.textContent='Se o painel pedir login, acesse pelo Google e volte a esta página.';},7000);
+   window.addEventListener('message',event=>{
+    const googleFrame=/^https:\/\/(?:script\.google\.com|[a-z0-9-]+-script\.googleusercontent\.com)$/i.test(event.origin);
+    if(!googleFrame||event.data!=='fullcar-team-ready-v1'||!event.source)return;
+    event.source.postMessage('fullcar-team-host-v1',event.origin);
+    clearTimeout(timeout);
+    status.hidden=true;
+    login.hidden=true;
+   });
+   const url=new URL(document.querySelector('.team-main').dataset.panel);
+   url.searchParams.set('incorporado','1');
+   frame.src=url.href;
+  }else{
+   frame.hidden=true;
+   document.querySelector('#team-login').hidden=true;
+   status.textContent='Abra o painel diretamente pelo site da FullCar.';
+  }
+ </script>
+</body>
+</html>
