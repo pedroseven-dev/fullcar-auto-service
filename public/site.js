@@ -24,9 +24,16 @@ const create=(tag,value,cls)=>{
 function external(el,url){if(url){el.href=url;el.target='_blank';el.rel='noopener noreferrer';el.hidden=false;}}
 function link(label,url,cls='button'){const el=create('a',label,cls);external(el,url);return el;}
 async function api(path,options){
- const result=await fetch(path,options);
+ const agenda=document.body.dataset.agendaGoogle;
+ let url=path;
+ if(agenda && path.startsWith('/api/slots?'))url=agenda+path.slice(path.indexOf('?'));
+ if(agenda && path==='/api/requests'){
+  url=agenda;
+  options={...options,headers:{'Content-Type':'text/plain;charset=UTF-8'}};
+ }
+ const result=await fetch(url,options);
  const data=await result.json();
- if(!result.ok)throw Error(data.error);
+ if(!result.ok||data.error)throw Error(data.error||'Falha ao consultar a agenda.');
  return data;
 }
 const nav=$('nav'),menu=document.querySelector('.menu');
@@ -262,14 +269,37 @@ form.addEventListener('reset',()=>queueMicrotask(()=>{
 let loadingSlots=0;
 async function slots(){
  const call=++loadingSlots,time=form.elements.time,date=form.elements.date.value;
- time.replaceChildren(new Option('A combinar',''));
+ const options=$('slot-options'),status=$('slot-status');
+ options.replaceChildren();
+ time.replaceChildren(new Option('Selecione um horário',''));
+ status.textContent=date?'Consultando a agenda…':'Escolha uma data para consultar a agenda.';
  if(!date)return;
  try{
   const list=await api('/api/slots?date='+encodeURIComponent(date));
-  if(call===loadingSlots)for(const hour of list)time.add(new Option(hour,hour));
- }catch(error){if(call===loadingSlots)$('request-status').textContent=error.message;}
+  if(call!==loadingSlots)return;
+  for(const hour of list){
+   time.add(new Option(hour,hour));
+   const slot=create('button',hour,'button');slot.type='button';slot.setAttribute('aria-pressed','false');
+   slot.onclick=()=>{
+    time.value=hour;time.setCustomValidity('');
+    for(const other of options.children)other.setAttribute('aria-pressed',String(other===slot));
+    status.textContent='Horário escolhido: '+hour;
+   };
+   options.append(slot);
+  }
+  status.textContent=list.length?'Selecione o horário do atendimento.':'Sem horários disponíveis. Escolha outra data.';
+ }catch{if(call===loadingSlots)status.textContent='Não foi possível consultar a agenda. Selecione a data novamente.';}
 }
-if(form.elements.time)form.elements.date.addEventListener('change',()=>{ $('request-status').textContent='';void slots(); });
+if(form.elements.time){
+ form.elements.time.hidden=true;
+ form.addEventListener('submit',event=>{
+  if(stepIndex!==steps.length-1||!form.elements.date.value||form.elements.time.value)return;
+  event.preventDefault();event.stopImmediatePropagation();
+  $('slot-status').textContent='Escolha uma data com horário livre e selecione um horário.';
+  ($('slot-options').firstElementChild||datePicker.trigger).focus();
+ },true);
+ form.elements.date.addEventListener('change',()=>{ $('request-status').textContent='';void slots(); });
+}
 function forwardToWhatsApp(event){
  event.preventDefault();
  const request=Object.fromEntries(new FormData(form));
@@ -455,6 +485,6 @@ function setupBusiness(b){
   $('map').replaceChildren(frame);
  }else external($('directions'),b.google);
 }
-api(document.body.dataset.delivery==='whatsapp'?'./content.json':'/api/content').then(({services,media,business,reviews})=>{
+api(document.body.dataset.delivery==='whatsapp'||document.body.dataset.agendaGoogle?'./content.json':'/api/content').then(({services,media,business,reviews})=>{
  setupServices(services);setupMedia(media);setupReviews(business,reviews);setupBusiness(business);
 }).catch(()=>{$('request-status').textContent='Não foi possível carregar os serviços. Atualize a página para tentar novamente.';});

@@ -13,15 +13,17 @@ const read=name=>readFile(path.join(root,'public',name),'utf8');
 let html=await read('index.html');
 const business=defaults.business;
 const structuredData={'@context':'https://schema.org','@type':'AutoRepair',name:'FullCar Auto Service',url:base,image:base+'fullcar.jpg',address:business.address,telephone:'+'+business.phone,hasMap:business.google};
-html=html.replace('<body>','<body data-delivery="whatsapp">')
+const agenda=process.env.FULLCAR_AGENDA_GOOGLE;
+if(agenda && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(agenda))throw Error('Use a URL publicada do Apps Script da FullCar.');
+html=html.replace('<body>',agenda?'<body data-agenda-google="'+agenda+'">':'<body data-delivery="whatsapp">')
  .replace('href="/icon.svg"','href="./icon.svg"')
  .replace('content="/studio/compartilhar.jpg"','content="'+base+'studio/compartilhar.jpg"')
  .replaceAll('href="/privacidade"','href="./privacidade.html"')
- .replace(/<label class="full">Horário disponível<select name="time">.*?<\/select><\/label>/,'')
- .replace('Enviar solicitação','Continuar no WhatsApp')
- .replace('Seus dados serão usados para responder e organizar o atendimento.','Revise e envie os dados no WhatsApp oficial da oficina.')
+ .replace(/^.*id="agenda-horarios".*$/m,match=>agenda?match:'')
+ .replace('Enviar solicitação',agenda?'Solicitar agendamento':'Continuar no WhatsApp')
+ .replace('Seus dados serão usados para responder e organizar o atendimento.',match=>agenda?match:'Revise e envie os dados no WhatsApp oficial da oficina.')
  .replace('</head>','<link rel="canonical" href="'+base+'"><script type="application/ld+json">'+JSON.stringify(structuredData).replace(/</g,'\\u003c')+'</script></head>');
-const privacy=(await read('privacy.html')).replace('href="/style.css"','href="./style.css?v=studio2"').replace('href="/"','href="./"').replace('href="/#localizacao"','href="./#localizacao"').replace('O formulário registra','O formulário prepara uma mensagem com');
+const privacy=(await read('privacy.html')).replace('href="/style.css"','href="./style.css?v=studio2"').replace('href="/"','href="./"').replace('href="/#localizacao"','href="./#localizacao"').replace('O formulário registra',agenda?'A agenda da FullCar no Google Agenda registra':'O formulário prepara uma mensagem com');
 const {hours,...content}=defaults;
 await Promise.all([
  writeFile(path.join(target,'index.html'),html),

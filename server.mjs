@@ -252,11 +252,16 @@ createServer(async (req,res)=>{
    if(method==='POST'&&path==='/api/admin/logout'){
     db.prepare('DELETE FROM sessions WHERE token=?').run(session.token);res.setHeader('Set-Cookie',cookie('',0));return json(res,{ok:true});
    }
-   if(method==='GET'&&path==='/api/admin/dashboard')return json(res,{
-    config:config(), bookings:db.prepare('SELECT * FROM bookings ORDER BY created DESC,id LIMIT 100 OFFSET ?').all(Math.max(0,Math.min(100000,Number.parseInt(parsed.searchParams.get('offset'),10)||0))),
+   if(method==='GET'&&path==='/api/admin/dashboard'){
+    const start=parsed.searchParams.get('from'),end=parsed.searchParams.get('to');
+    const offset=Math.max(0,Math.min(100000,Number.parseInt(parsed.searchParams.get('offset'),10)||0));
+    const bookings=start||end ? db.prepare('SELECT * FROM bookings WHERE date BETWEEN ? AND ? ORDER BY date,time,id LIMIT 100 OFFSET ?').all(dateValue(start,false),dateValue(end,false),offset)
+     : db.prepare('SELECT * FROM bookings ORDER BY created DESC,id LIMIT 100 OFFSET ?').all(offset);
+    return json(res,{
+    config:config(), bookings,
     history:db.prepare('SELECT * FROM history ORDER BY id DESC LIMIT 100 OFFSET ?').all(Math.max(0,Math.min(100000,Number.parseInt(parsed.searchParams.get('historyOffset'),10)||0))),
     totals:db.prepare('SELECT status,count(*) AS total FROM bookings GROUP BY status').all(),blocks:db.prepare('SELECT * FROM blocks WHERE date>=? ORDER BY date,time').all(today()),calendar:calendarEnabled
-   });
+   });}
    if(method==='PUT'&&path==='/api/admin/config'){
     const value=validateConfig(await body(req));
     db.prepare('UPDATE config SET value=? WHERE id=1').run(JSON.stringify(value));return json(res,{ok:true});

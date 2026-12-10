@@ -118,7 +118,21 @@ function renderSettings(config){
  }
 }
 async function refresh(reset=false){
- const data=await api('dashboard?offset='+offset+'&historyOffset='+historyOffset);
+ const sequence=++refreshSequence;
+ const params=new URLSearchParams({offset,historyOffset});
+ const period=$('agenda-period').value,reference=$('agenda-date').value||localDay();
+ let range='Todos os pedidos';
+ if(period!=='all'){
+  const day=new Date(reference+'T12:00:00Z').getUTCDay();
+  const start=period==='week'?shiftDay(reference,-((day+6)%7)):reference;
+  const end=period==='week'?shiftDay(start,6):start;
+  params.set('from',start);params.set('to',end);
+  const format=date=>date.split('-').reverse().join('/');
+  range=period==='week'?format(start)+' a '+format(end):format(start);
+ }
+ const data=await api('dashboard?'+params);
+ if(sequence!==refreshSequence)return;
+ $('agenda-range').textContent=range;
  $('login').hidden=true;$('dashboard').hidden=false;
  const counts=Object.fromEntries(data.totals.map(x=>[x.status,x.total]));
  $('totals').textContent=Object.keys(counts).length?['pending','confirmed','cancelled'].map(key=>labels[key]+': '+(counts[key]||0)).join(' · '):'Nenhuma solicitação recebida.';
@@ -134,12 +148,27 @@ async function refresh(reset=false){
  $('history').replaceChildren(...data.history.map(item=>el('li',item.created+' UTC · '+item.booking.slice(0,8).toUpperCase()+' · '+labels[item.action]+' · '+item.date+' '+item.time)));
  if(!settings||reset)renderSettings(data.config);
 }
+let refreshSequence=0;
+const localDay=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
+function shiftDay(date,days){
+ const value=new Date(date+'T12:00:00Z');value.setUTCDate(value.getUTCDate()+days);return value.toISOString().slice(0,10);
+}
+$('agenda-date').value=localDay();
+const changePeriod=action(async()=>{
+ const all=$('agenda-period').value==='all';
+ for(const id of ['agenda-date','agenda-prev','agenda-next','agenda-today'])$(id).disabled=all;
+ offset=0;await refresh();
+});
+$('agenda-period').onchange=changePeriod;$('agenda-date').onchange=changePeriod;
+for(const [id,direction] of [['agenda-prev',-1],['agenda-next',1],['agenda-today',0]]){
+ $(id).onclick=()=>{$('agenda-date').value=direction?shiftDay($('agenda-date').value||localDay(),direction*($('agenda-period').value==='week'?7:1)):localDay();return changePeriod();};
+}
 $('login').onsubmit=event=>{event.preventDefault();void action(async()=>{
  await api('login','POST',{password:$('login').elements.password.value});
  $('login').reset();await refresh();show('');
 })();};
 $('logout').onclick=action(async()=>{
- await api('logout','POST',{});settings=undefined;$('dashboard').hidden=true;$('login').hidden=false;
+ await api('logout','POST',{});refreshSequence++;settings=undefined;$('dashboard').hidden=true;$('login').hidden=false;
  $('bookings').replaceChildren();$('blocks').replaceChildren();$('history').replaceChildren();$('editors').replaceChildren();show('Sessão encerrada.');
 });
 $('refresh').onclick=action(async()=>{await refresh();show('Pedidos atualizados.');});
