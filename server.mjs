@@ -201,7 +201,7 @@ function block(input){
   return {ok:true};
  });
 }
-const files={'/':['public/index.html','text/html'],'/painel':['public/admin.html','text/html'],'/privacidade':['public/privacy.html','text/html'],'/style.css':['public/style.css','text/css'],'/site.js':['public/site.js','text/javascript'],'/experience.js':['public/experience.js','text/javascript'],'/creditos.html':['public/creditos.html','text/html'],'/admin.js':['public/admin.js','text/javascript'],'/fullcar.jpg':['public/fullcar.jpg','image/jpeg'],'/icon.svg':['public/icon.svg','image/svg+xml']};
+const files={'/':['public/index.html','text/html'],'/painel':['public/admin.html','text/html'],'/privacidade':['public/privacy.html','text/html'],'/style.css':['public/style.css','text/css'],'/site.js':['public/site.js','text/javascript'],'/experience.js':['public/experience.js','text/javascript'],'/reveal.js':['public/reveal.js','text/javascript'],'/creditos.html':['public/creditos.html','text/html'],'/admin.js':['public/admin.js','text/javascript'],'/fullcar.jpg':['public/fullcar.jpg','image/jpeg'],'/icon.svg':['public/icon.svg','image/svg+xml']};
 for(const item of ['hero','mecanica','alinhamento','balanceamento','freio','suspensao','injecao','pneus','carros']){
  const path='/itens/'+item+'.jpg';
  files[path]=['public'+path,'image/jpeg'];

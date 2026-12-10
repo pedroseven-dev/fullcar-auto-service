@@ -7,6 +7,10 @@
  <title>Painel da equipe | FullCar</title>
  <link rel="icon" href="./icon.svg">
  <link rel="stylesheet" href="./style.css?v=hero-mobile">
+ <script type="module">
+  import {reveal} from './reveal.js?v=reveal1';
+  reveal('.team-header > a','fade',0,{stagger:true,opening:true});
+ </script>
  <style>
   body { min-height:100vh; }
   .team-header { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding-block:1rem; }

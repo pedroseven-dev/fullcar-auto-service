@@ -7,7 +7,7 @@ const root=fileURLToPath(new URL('..',import.meta.url));
 const target=path.join(root,'dist','fullcar-auto-service');
 const base='https://pedroseven-dev.github.io/fullcar-auto-service/';
 await mkdir(target,{recursive:true});
-const publicFiles=['style.css','site.js','experience.js','fullcar.jpg','icon.svg','itens','studio','creditos.html'];
+const publicFiles=['style.css','site.js','experience.js','reveal.js','fullcar.jpg','icon.svg','itens','studio','creditos.html'];
 for(const file of publicFiles)await cp(path.join(root,'public',file),path.join(target,file),{recursive:true});
 const read=name=>readFile(path.join(root,'public',name),'utf8');
 let html=await read('index.html');

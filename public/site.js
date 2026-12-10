@@ -1,4 +1,30 @@
-import {enlargeMedia} from './experience.js?v=studio2';
+import {enlargeMedia} from './experience.js?v=reveal1';
+import {reveal} from './reveal.js?v=reveal1';
+
+const opening={opening:true};
+reveal('.hero-copy .eyebrow','fade',0,opening);
+reveal('.hero h1','rise',1,opening);
+reveal('.hero-lead,.hero-description','rise',2,opening);
+reveal('.hero-stage','stage',0,opening);
+reveal('.hero-copy .actions,.hero-foot','fade',3,opening);
+reveal('.section .eyebrow','fade');
+reveal('.section h2','rise',1);
+reveal('.about-head > p,.section-head > p,.booking-intro > p:not(.eyebrow)','rise',2);
+reveal('.booking-intro img,.service-item','image',2);
+reveal('.inspect-copy h3,.inspect-copy > p:not(.eyebrow)','rise',1);
+reveal('#quote,#avaliacoes .reputation-grid > div:first-child > .actions,#request','fade',3);
+reveal('.footer-inner > *','fade',0,{stagger:true});
+
+function revealLoadedContent(){
+ reveal('.ledger > div','rise',0,{stagger:true});
+ reveal('#service-list button','fade',0,{stagger:true});
+ reveal('.reel','image',0,{stagger:true});
+ reveal('#review-panel > :not(.actions)','rise',0,{stagger:true});
+ reveal('#review-panel > .actions','fade',2);
+ reveal('#business > p','rise',0,{stagger:true});
+ reveal('#map','side',1);
+ reveal('#contact-actions > a','fade',0,{stagger:true});
+}
 if(performance.getEntriesByType('navigation')[0]?.type==='reload'){
  const previous=history.scrollRestoration;
  history.scrollRestoration='manual';
@@ -487,4 +513,5 @@ function setupBusiness(b){
 }
 api(document.body.dataset.delivery==='whatsapp'||document.body.dataset.agendaGoogle?'./content.json':'/api/content').then(({services,media,business,reviews})=>{
  setupServices(services);setupMedia(media);setupReviews(business,reviews);setupBusiness(business);
+ revealLoadedContent();
 }).catch(()=>{$('request-status').textContent='Não foi possível carregar os serviços. Atualize a página para tentar novamente.';});
