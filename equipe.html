@@ -12,6 +12,7 @@
   .team-header { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding-block:1rem; }
   .team-main { padding-bottom:2rem; }
   .team-main iframe { width:100%; height:clamp(620px,78svh,1080px); display:block; border:1px solid #4e4e57; background:#18181b; }
+  .team-main iframe[hidden] { display:none; }
   .team-access { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem 1rem; padding-block:.75rem; }
   .team-access p { margin:0; }
  </style>
@@ -26,23 +27,49 @@
    <p id="team-status" role="status">Carregando painel da equipe…</p>
    <a id="team-login" class="button" href="https://script.google.com/macros/s/AKfycbyFbYRBojnmvXjaRvOijP2WO3AnfKAEosB8RTytOY0f9XNcQv9w5zucWMi10oZhyRP4/exec?painel=1">Acessar pelo Google</a>
   </div>
-  <iframe id="team-frame" title="Painel privado da FullCar"></iframe>
+  <iframe id="team-frame" title="Painel privado da FullCar" hidden></iframe>
  </main>
  <script>
   const frame=document.querySelector('#team-frame');
   const status=document.querySelector('#team-status');
   if(window.top===window){
    const login=document.querySelector('#team-login');
-   const timeout=setTimeout(()=>{status.textContent='Se o painel pedir login, acesse pelo Google e volte a esta página.';},7000);
+   const url=new URL(document.querySelector('.team-main').dataset.panel);
+   const code=new URLSearchParams(location.hash.slice(1)).get('codigo');
+   const verifier=code?sessionStorage.getItem('fullcar-team-verifier'):null;
+   if(code){
+    history.replaceState(null,'',location.pathname+location.search);
+    sessionStorage.removeItem('fullcar-team-verifier');
+   }
+   const timeout=setTimeout(()=>{status.textContent='Entre pelo Google e volte ao painel da FullCar.';},7000);
+   let child;
    window.addEventListener('message',event=>{
     const googleFrame=/^https:\/\/(?:script\.google\.com|[a-z0-9-]+-script\.googleusercontent\.com)$/i.test(event.origin);
-    if(!googleFrame||event.data!=='fullcar-team-ready-v1'||!event.source)return;
-    event.source.postMessage('fullcar-team-host-v1',event.origin);
-    clearTimeout(timeout);
-    status.hidden=true;
-    login.hidden=true;
+    if(!googleFrame||!event.source)return;
+    if(event.data==='fullcar-team-ready-v2'&&!child){
+     child=event.source;
+     child.postMessage({type:'fullcar-team-host-v2',code,verifier},event.origin);
+    }
+    if(event.source===child&&event.data?.type==='fullcar-team-state-v2'){
+     clearTimeout(timeout);
+     const open=event.data.state==='open';
+     frame.hidden=open?false:true;
+     status.hidden=login.hidden=open;
+     if(!open)status.textContent='Entre com a conta Google autorizada e volte ao painel.';
+    }
    });
-   const url=new URL(document.querySelector('.team-main').dataset.panel);
+   login.onclick=async event=>{
+    event.preventDefault();
+    const proof=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(proof));
+    const challenge=btoa(String.fromCharCode(...new Uint8Array(digest))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+    sessionStorage.setItem('fullcar-team-verifier',proof);
+    const access=new URL(url);
+    access.search='';
+    access.searchParams.set('acesso','1');
+    access.searchParams.set('desafio',challenge);
+    location.assign(access.href);
+   };
    url.searchParams.set('incorporado','1');
    frame.src=url.href;
   }else{
