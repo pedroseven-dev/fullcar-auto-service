@@ -42,6 +42,12 @@ test('pedidos, bloqueios, acesso administrativo e histórico',async t=>{
  assert.equal((await api(route,'PATCH',{status:'cancelled',version:2},true)).status,200);
  assert.deepEqual((await api('/api/slots?date='+date)).data,['08:00','08:30']);
  assert.deepEqual((await api('/api/admin/dashboard','GET',undefined,true)).data.history.map(x=>x.action),['cancelled','rescheduled','confirmed','pending']);
+ const combined={...request,time:'',service:['pneus','freios']};
+ assert.equal((await api('/api/requests','POST',combined)).status,201);
+ assert.equal((await api('/api/requests','POST',{...combined,service:'freios'})).status,409);
+ assert.equal((await api('/api/requests','POST',{...combined,service:[]})).status,400);
+ const dashboard=await api('/api/admin/dashboard','GET',undefined,true);
+ assert.ok(dashboard.data.bookings.some(row=>row.service==='freios,pneus'));
  assert.equal((await api('/api/admin/logout','POST',{},true)).status,200);
  assert.equal((await api('/api/admin/dashboard','GET',undefined,true)).status,401);
 });

@@ -44,7 +44,7 @@ function renderBookings(bookings,services,calendar){
  const target=$('bookings');target.replaceChildren();
  for(const item of bookings){
   const row=el('details',null,'admin-row');
-  const service=services.find(x=>x.id===item.service)?.name||item.service;
+  const service=item.service.split(',').map(id=>services.find(x=>x.id===id)?.name||id).join(', ');
   row.append(el('summary',item.date+' '+item.time+' · '+item.name+' · '+labels[item.status]));
   setLabel(row,'Veículo',item.make+' '+item.model+' '+item.year);
   setLabel(row,'Serviço',service);

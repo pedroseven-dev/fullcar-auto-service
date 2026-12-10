@@ -6,7 +6,7 @@
 <meta name="description" content="Oficina mecânica em Goiânia, no Setor Negrão de Lima. Conheça os serviços da FullCar e solicite atendimento para veículos nacionais e importados.">
 <meta property="og:title" content="FullCar Auto Service"><meta property="og:description" content="Precisão que move você."><meta property="og:type" content="website"><meta property="og:image" content="/studio/compartilhar.jpg"><meta property="og:image:alt" content="FullCar Auto Service, carro-conceito vermelho em estúdio">
 <link rel="icon" href="/icon.svg"><link rel="stylesheet" href="./style.css?v=studio2">
-<script type="module" src="./site.js?v=studio2"></script>
+<script type="module" src="./site.js?v=multiservicos"></script>
 
 <link rel="preload" as="font" type="font/woff2" href="./studio/display.woff2" crossorigin>
 <link rel="preload" as="image" href="./studio/carro.webp">
@@ -85,7 +85,7 @@
 <label>Ano<input name="year" type="number" inputmode="numeric" min="1900" max="2100" required></label>
 </div></fieldset>
 <fieldset><legend>Detalhes do atendimento</legend><div class="fields">
-<div class="full picker-field"><label for="service-field">Serviço</label><select name="service" id="service-field" required><option value="" selected disabled>Selecione um serviço</option></select></div>
+<div class="full picker-field"><label for="service-field">Serviços desejados</label><select name="service" id="service-field" multiple required></select></div>
 <div class="full picker-field"><label for="date-field">Data de preferência</label><input name="date" id="date-field" type="date" required></div>
 <label class="full">Horário disponível<select name="time"><option value="">A combinar</option></select></label>
 <label class="full">Observações (opcional)<textarea name="notes" maxlength="1000" rows="3"></textarea></label>

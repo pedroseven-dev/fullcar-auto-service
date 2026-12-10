@@ -168,7 +168,7 @@ function installPicker(field,id,placeholder,kind){
  document.addEventListener('pointerdown',event=>{if(!group.contains(event.target))close();});
  return {field,trigger,panel,close,display(text){value.textContent=text||placeholder;trigger.classList.toggle('has-value',Boolean(text));}};
 }
-const servicePicker=installPicker(form.elements.service,'service-options','Selecione um serviço','chevron');
+const servicePicker=installPicker(form.elements.service,'service-options','Selecione um ou mais serviços','chevron');
 const datePicker=installPicker(form.elements.date,'date-calendar','Selecione uma data','calendar');
 const dateLocale=new Intl.DateTimeFormat('pt-BR',{dateStyle:'long',timeZone:'UTC'});
 const monthLocale=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'});
@@ -176,13 +176,18 @@ const parseDay=value=>new Date(value+'T00:00:00Z');
 const dayValue=date=>date.toISOString().slice(0,10);
 const monthStart=date=>new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),1));
 let calendarMonth=monthStart(parseDay(initialDate));
-function selectService(value){
+function selectService(value,toggle=false){
  const field=servicePicker.field;
- field.value=value;
- if(field.selectedIndex===-1)field.selectedIndex=0;
- servicePicker.display(field.value?field.selectedOptions[0].textContent:'');
- for(const option of servicePicker.panel.querySelectorAll('button')){
-  option.setAttribute('aria-pressed',String(option.value===field.value));
+ for(const option of field.options){
+  if(!value)option.selected=false;
+  else if(option.value===value)option.selected=toggle?!option.selected:true;
+ }
+ const selected=Array.from(field.selectedOptions);
+ servicePicker.display(selected.map(o=>o.textContent).join(', '));
+ for(const option of servicePicker.panel.querySelectorAll('button[value]')){
+  const active=selected.some(o=>o.value===option.value);
+  option.setAttribute('aria-pressed',String(active));
+  if(option.value==='veiculos')option.hidden=!active;
  }
 }
 function renderCalendar(){
@@ -255,13 +260,13 @@ if(form.elements.time)form.elements.date.addEventListener('change',()=>{ $('requ
 function forwardToWhatsApp(event){
  event.preventDefault();
  const request=Object.fromEntries(new FormData(form));
- const service=form.elements.service.selectedOptions[0].textContent;
+ const service=Array.from(form.elements.service.selectedOptions,o=>o.textContent).join(', ');
  const message=[
   'Olá, FullCar! Gostaria de solicitar atendimento.',
   'Nome: '+request.name,
   'Telefone: '+request.phone,
   'Veículo: '+request.make+' '+request.model+' ('+request.year+')',
-  'Serviço: '+service,
+  'Serviços: '+service,
   'Data de preferência: '+request.date.split('-').reverse().join('/'),
   request.notes.trim()?'Observações: '+request.notes.trim():''
  ].filter(Boolean).join('\n');
@@ -274,7 +279,7 @@ async function recordRequest(event){
  submit.disabled=true;
  const status=$('request-status');
  try{
-  const data=await api('/api/requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+  const data=await api('/api/requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...Object.fromEntries(new FormData(form)),service:new FormData(form).getAll('service')})});
   form.reset();void slots();
   status.textContent='Pedido recebido. A oficina entrará em contato para confirmar. Protocolo '+data.id.slice(0,8).toUpperCase()+'.';
  }catch(error){
@@ -333,16 +338,19 @@ function setupServices(services){
    };
   };
   list.append(button);
-  if(service.id!=='veiculos'){
+  {
    form.elements.service.add(new Option(service.name,service.id));
    const option=create('button',service.name,'button');
    option.type='button';
    option.value=service.id;
+   option.hidden=service.id==='veiculos';
    option.setAttribute('aria-pressed','false');
-   option.onclick=()=>{selectService(service.id);servicePicker.close(true);};
+   option.onclick=()=>selectService(service.id,true);
    servicePicker.panel.append(option);
   }
  }
+ const done=create('button','Concluir seleção','button primary');
+ done.type='button';done.onclick=()=>servicePicker.close(true);servicePicker.panel.append(done);
  list.firstElementChild?.click();
 }
 function setupMedia(entries){

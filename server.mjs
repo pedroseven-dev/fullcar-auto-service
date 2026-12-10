@@ -150,16 +150,22 @@ async function body(req){
  if(!data||typeof data!=='object'||Array.isArray(data))fail('Dados inválidos.');
  return data;
 }
+function overlaps(phone,date,selection,except=''){
+ const rows=db.prepare("SELECT service FROM bookings WHERE phone=? AND date=? AND id<>? AND status IN ('pending','confirmed')").all(phone,date,except);
+ return rows.some(row=>row.service.split(',').some(id=>selection.includes(id)));
+}
 function booking(input){
  const name=field(input.name,100,3), number=phone(input.phone), make=field(input.make,60,1),model=field(input.model,60,1);
  const year=Number(input.year),date=dateValue(input.date),time=input.time||'',notes=field(input.notes||'',1000);
- const service=config().services.find(entry=>entry.id===input.service);
- if(!service||!Number.isInteger(year)||year<1900||year>2100)fail('Confira o ano e o serviço.');
+ const selection=[...new Set(Array.isArray(input.service)?input.service:[input.service])].sort();
+ const catalog=config().services;
+ const valid=selection.length && selection.every(id=>catalog.some(item=>item.id===id));
+ if(!valid||!Number.isInteger(year)||year<1900||year>2100)fail('Confira o ano e o serviço.');
  const id=randomBytes(16).toString('hex');
  transaction(()=>{
   if(time&&!openSlots(date).includes(time))fail('Esse horário não está mais disponível.',409);
-  if(db.prepare("SELECT id FROM bookings WHERE phone=? AND date=? AND service=? AND status IN ('pending','confirmed')").get(number,date,service.id))fail('Já existe uma solicitação para esse serviço e data.',409);
-  db.prepare('INSERT INTO bookings(id,name,phone,make,model,year,service,date,time,notes) VALUES (?,?,?,?,?,?,?,?,?,?)').run(id,name,number,make,model,year,service.id,date,time,notes);
+  if(overlaps(number,date,selection))fail('Já existe uma solicitação para esse serviço e data.',409);
+  db.prepare('INSERT INTO bookings(id,name,phone,make,model,year,service,date,time,notes) VALUES (?,?,?,?,?,?,?,?,?,?)').run(id,name,number,make,model,year,selection.join(','),date,time,notes);
   db.prepare('INSERT INTO history(booking,action,date,time) VALUES (?,?,?,?)').run(id,'pending',date,time);
  });
  return {id};
@@ -176,7 +182,7 @@ function change(id,input){
   const time=status==='confirmed'?input.time:current.time;
   const same=current.status==='confirmed'&&date===current.date&&time===current.time;
   if(status==='confirmed' && (!isTime(time)||(!same&&!openSlots(date,id).includes(time))))fail('Escolha um horário disponível.',409);
-  if(status==='confirmed'&&db.prepare("SELECT id FROM bookings WHERE phone=? AND date=? AND service=? AND id<>? AND status IN ('pending','confirmed')").get(current.phone,date,current.service,id))fail('Esse cliente já tem um pedido para o mesmo serviço nessa data.',409);
+  if(status==='confirmed'&&overlaps(current.phone,date,current.service.split(','),id))fail('Esse cliente já tem um pedido para o mesmo serviço nessa data.',409);
   db.prepare('UPDATE bookings SET status=?,date=?,time=?,version=version+1,calendar_dirty=1,calendar_error=NULL WHERE id=?').run(status,date,time,id);
   db.prepare('INSERT INTO history(booking,action,date,time) VALUES (?,?,?,?)').run(id,current.status==='confirmed'&&status==='confirmed'&&!same?'rescheduled':status,date,time);
   return {ok:true};
