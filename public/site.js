@@ -559,7 +559,6 @@ function setupBusiness(b){
   actions.insertBefore(link('Entrar em contato','https://wa.me/'+b.whatsapp),directions);
  }
  external($('footer-instagram'),b.instagram);
- if(b.instagram)actions.insertBefore(link('Instagram',b.instagram),directions);
  if(b.address||b.placeId){
   const query=encodeURIComponent((b.address?'FullCar Auto Service, '+b.address:'FullCar Auto Service'));
   const id=b.placeId?'&destination_place_id='+encodeURIComponent(b.placeId):'';
@@ -568,7 +567,7 @@ function setupBusiness(b){
    external($('hero-location'),'https://www.google.com/maps/search/?api=1&query='+query+place);
   }
   const button=$('directions');
-  button.textContent='Como chegar';
+  button.textContent='Abrir no Google Maps';
   external(button,'https://www.google.com/maps/dir/?api=1&destination='+query+id);
   const frame=create('iframe');
   frame.title='Localização da FullCar';
@@ -576,6 +575,14 @@ function setupBusiness(b){
   frame.src='https://maps.google.com/maps?q='+(b.placeId?'place_id:'+encodeURIComponent(b.placeId):query)+'&output=embed';
   $('map').replaceChildren(frame);
  }else external($('directions'),b.google);
+ if(b.address){
+  const waze=new URL('https://www.waze.com/ul');
+  waze.searchParams.set('q',b.address);
+  waze.searchParams.set('navigate','yes');
+  waze.searchParams.set('utm_source','fullcar-auto-service');
+  actions.append(link('Abrir no Waze',waze.href));
+ }
+ if(b.instagram)actions.append(link('Instagram',b.instagram));
 }
 api(document.body.dataset.delivery==='whatsapp'||document.body.dataset.agendaGoogle?'./content.json':'/api/content').then(({services,media,business,reviews})=>{
  setupServices(services);setupMedia(media);setupReviews(business,reviews);setupBusiness(business);
