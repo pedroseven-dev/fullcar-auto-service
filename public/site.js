@@ -103,23 +103,33 @@ const steps = Array.from(form.querySelectorAll('fieldset'));
 const indicators = Array.from(form.querySelectorAll('.step-track li'));
 const nextStep = $('step-next'), previousStep = $('step-back');
 const finish = form.querySelector('.form-finish');
+const submitRequest = form.querySelector('button[type=submit]');
+const reviewRequest = $('request-review');
 let stepIndex = 0;
+let reviewing = false;
+let returnToReview = false;
+let submitting = false;
 form.noValidate = true;
-function showStep(index, focus = true) {
+function showStep(index, focus = true, review = false) {
  stepIndex = index;
+ form.dataset.step=String(index+1);
+ reviewing = review;
  for (const [number, step] of steps.entries()) {
-  step.hidden = number !== index;
+  step.hidden = review || number !== index;
   indicators[number].toggleAttribute('aria-current', number === index);
   if (number === index) indicators[number].setAttribute('aria-current', 'step');
   indicators[number].classList.toggle('done', number < index);
  }
- previousStep.hidden = index === 0;
- nextStep.hidden = index === steps.length - 1;
- finish.hidden = !nextStep.hidden;
+ $('step-current').textContent=(index+1)+' de '+steps.length+' · '+indicators[index].textContent;
+ previousStep.hidden = index === 0 || returnToReview;
+ nextStep.hidden = review;
+ nextStep.textContent = index===steps.length-1 || returnToReview ? 'Revisar solicitação' : 'Continuar';
+ submitRequest.hidden = finish.hidden = reviewRequest.hidden = !review;
  if (focus) {
-  const legend = steps[index].querySelector('legend');
-  legend.tabIndex = -1;
-  legend.focus();
+  const heading = review ? $('review-request-title') : steps[index].querySelector('legend');
+  heading.tabIndex = -1;
+  heading.focus();
+  if(!reduced.matches)(review ? reviewRequest : steps[index]).animate?.([{opacity:.45},{opacity:1}],{duration:260});
  }
 }
 function validateStep(index) {
@@ -127,7 +137,7 @@ function validateStep(index) {
  for (const input of fields) {
   input.setCustomValidity('');
   let message = '';
-  if (input.validity.valueMissing || (input.required && !input.value.trim())) message = 'Preencha este campo.';
+  if (input.validity.valueMissing || (input.required && !input.value.trim())) message = 'Preencha o campo '+input.labels[0].textContent.trim().toLowerCase()+'.';
   else if (!input.validity.valid) message = input.name === 'year' ? 'Informe um ano válido.' : 'Confira o valor informado.';
   if (!message && input.name === 'phone' && !/^(?:55)?\d{10,11}$/.test(input.value.replace(/\D/g,''))) message='Informe o telefone com DDD.';
   if (!message && input.name === 'name' && input.value.trim().length < 3) message='Informe seu nome completo.';
@@ -139,27 +149,65 @@ function validateStep(index) {
    return false;
   }
  }
+ if(index===steps.length-1){
+  const missing=[servicePicker,datePicker].find(picker=>!picker.field.value);
+  if(missing){
+   showStep(index,false);
+   $('request-status').textContent=missing===servicePicker?'Selecione pelo menos um serviço.':'Selecione uma data de preferência.';
+   missing.trigger.focus();
+   return false;
+  }
+  if(form.elements.time && !form.elements.time.value){
+   showStep(index,false);
+   $('request-status').textContent='Escolha um horário disponível para continuar.';
+   ($('slot-options').firstElementChild||datePicker.trigger).focus();
+   return false;
+  }
+ }
  return true;
+}
+function showReview(){
+ for(let index=0;index<steps.length;index++)if(!validateStep(index))return;
+ const data=new FormData(form);
+ const groups=[
+  ['Seus dados',[['Nome',data.get('name')],['Telefone',data.get('phone')]]],
+  ['Veículo',[['Marca',data.get('make')],['Modelo',data.get('model')],['Ano',data.get('year')]]],
+  ['Atendimento',[['Serviços',selectedServiceNames()],['Data',formatDate(data.get('date'))],['Horário',data.get('time')],['Observações',data.get('notes')?.trim()]]]
+ ];
+ $('request-summary').replaceChildren(...groups.map(([title,values],index)=>{
+  const group=create('div',null,'summary-group'),heading=create('h4',title),details=create('dl');
+  const edit=create('button','Editar','button quiet');
+  edit.type='button';
+  edit.setAttribute('aria-label','Editar '+title.toLowerCase());
+  edit.onclick=()=>{if(!submitting){returnToReview=true;showStep(index);}};
+  for(const [label,value] of values)if(value)details.append(create('dt',label),create('dd',value));
+  group.append(heading,edit,details);
+  return group;
+ }));
+ returnToReview=false;
+ $('request-status').textContent='';
+ showStep(steps.length-1,true,true);
 }
 nextStep.onclick = () => {
  if (validateStep(stepIndex)) {
   $('request-status').textContent = '';
-  showStep(stepIndex + 1);
+  if(stepIndex===steps.length-1 || returnToReview)showReview();
+  else showStep(stepIndex + 1);
  }
 };
 previousStep.onclick = () => {
  $('request-status').textContent = '';
- showStep(Math.max(0,stepIndex-1));
+ showStep(reviewing ? stepIndex : Math.max(0,stepIndex-1));
 };
 form.addEventListener('input', event => {
  event.target.setCustomValidity?.('');
  $('request-status').textContent = '';
 });
 form.addEventListener('submit', event => {
- if (stepIndex < steps.length - 1) {
+ if (!reviewing || submitting) {
   event.preventDefault();
   event.stopImmediatePropagation();
-  nextStep.click();
+  if(!submitting)nextStep.click();
   return;
  }
  for (let index = 0; index < steps.length; index++) {
@@ -170,7 +218,7 @@ form.addEventListener('submit', event => {
   }
  }
 }, true);
-form.addEventListener('reset', () => queueMicrotask(() => showStep(0,false)));
+form.addEventListener('reset', () => queueMicrotask(() => {returnToReview=false;showStep(0,false);}));
 showStep(0,false);
 
 function installPicker(field,id,placeholder,kind){
@@ -220,6 +268,8 @@ const dateLocale=new Intl.DateTimeFormat('pt-BR',{dateStyle:'long',timeZone:'UTC
 const monthLocale=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'});
 const parseDay=value=>new Date(value+'T00:00:00Z');
 const dayValue=date=>date.toISOString().slice(0,10);
+const formatDate=value=>value.split('-').reverse().join('/');
+const selectedServiceNames=()=>Array.from(form.elements.service.selectedOptions,o=>o.textContent).join(', ');
 const monthStart=date=>new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),1));
 let calendarMonth=monthStart(parseDay(initialDate));
 function selectService(value,toggle=false){
@@ -229,7 +279,7 @@ function selectService(value,toggle=false){
   else if(option.value===value)option.selected=toggle?!option.selected:true;
  }
  const selected=Array.from(field.selectedOptions);
- servicePicker.display(selected.map(o=>o.textContent).join(', '));
+ servicePicker.display(selectedServiceNames());
  for(const option of servicePicker.panel.querySelectorAll('button[value]')){
   const active=selected.some(o=>o.value===option.value);
   option.setAttribute('aria-pressed',String(active));
@@ -277,14 +327,6 @@ function renderCalendar(){
  calendar.replaceChildren(header,days);
 }
 renderCalendar();
-form.addEventListener('submit',event=>{
- const missing=[servicePicker,datePicker].find(picker=>!picker.field.value);
- if(!missing)return;
- event.preventDefault();
- event.stopImmediatePropagation();
- $('request-status').textContent=missing===servicePicker?'Selecione um serviço.':'Selecione uma data de preferência.';
- if(missing.panel.hidden)missing.trigger.click();
-},true);
 form.addEventListener('reset',()=>queueMicrotask(()=>{
  selectService('');
  datePicker.display('');
@@ -293,6 +335,7 @@ form.addEventListener('reset',()=>queueMicrotask(()=>{
 }));
 
 let loadingSlots=0;
+const availableSlots=date=>api('/api/slots?date='+encodeURIComponent(date),{cache:'no-store'});
 async function slots(){
  const call=++loadingSlots,time=form.elements.time,date=form.elements.date.value;
  const options=$('slot-options'),status=$('slot-status');
@@ -301,7 +344,7 @@ async function slots(){
  status.textContent=date?'Consultando a agenda…':'Escolha uma data para consultar a agenda.';
  if(!date)return;
  try{
-  const list=await api('/api/slots?date='+encodeURIComponent(date));
+  const list=await availableSlots(date);
   if(call!==loadingSlots)return;
   for(const hour of list){
    time.add(new Option(hour,hour));
@@ -318,25 +361,19 @@ async function slots(){
 }
 if(form.elements.time){
  form.elements.time.hidden=true;
- form.addEventListener('submit',event=>{
-  if(stepIndex!==steps.length-1||!form.elements.date.value||form.elements.time.value)return;
-  event.preventDefault();event.stopImmediatePropagation();
-  $('slot-status').textContent='Escolha uma data com horário livre e selecione um horário.';
-  ($('slot-options').firstElementChild||datePicker.trigger).focus();
- },true);
  form.elements.date.addEventListener('change',()=>{ $('request-status').textContent='';void slots(); });
 }
 function forwardToWhatsApp(event){
  event.preventDefault();
  const request=Object.fromEntries(new FormData(form));
- const service=Array.from(form.elements.service.selectedOptions,o=>o.textContent).join(', ');
+ const service=selectedServiceNames();
  const message=[
   'Olá, FullCar! Gostaria de solicitar atendimento.',
   'Nome: '+request.name,
   'Telefone: '+request.phone,
   'Veículo: '+request.make+' '+request.model+' ('+request.year+')',
   'Serviços: '+service,
-  'Data de preferência: '+request.date.split('-').reverse().join('/'),
+  'Data de preferência: '+formatDate(request.date),
   request.notes.trim()?'Observações: '+request.notes.trim():''
  ].filter(Boolean).join('\n');
  $('request-status').textContent='Revise e envie sua solicitação no WhatsApp. A oficina confirmará o horário.';
@@ -344,18 +381,34 @@ function forwardToWhatsApp(event){
 }
 async function recordRequest(event){
  event.preventDefault();
- const submit=form.querySelector('button[type=submit]');
- submit.disabled=true;
+ submitting=true;
+ submitRequest.disabled=previousStep.disabled=true;
  const status=$('request-status');
+ status.textContent='Verificando o horário…';
+ const formData=new FormData(form);
+ const request={...Object.fromEntries(formData),service:formData.getAll('service')};
  try{
-  const data=await api('/api/requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...Object.fromEntries(new FormData(form)),service:new FormData(form).getAll('service')})});
+  if(form.elements.time && !(await availableSlots(request.date)).includes(request.time)){
+   await replaceUnavailableSlot();
+   return;
+  }
+  status.textContent='Enviando solicitação…';
+  const data=await api('/api/requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request)});
   form.reset();void slots();
   status.textContent='Pedido recebido. A oficina entrará em contato para confirmar. Protocolo '+data.id.slice(0,8).toUpperCase()+'.';
  }catch(error){
-  status.textContent=error.message||'Não foi possível enviar o pedido.';
-  void slots();
- }finally{submit.disabled=false;}
+  if(form.elements.time && /indisponível|não está mais disponível/.test(error.message))await replaceUnavailableSlot();
+  else status.textContent=error instanceof TypeError?'Não foi possível acessar a agenda. Confira sua conexão e tente novamente.':error.message;
+ }finally{
+  submitting=false;
+  submitRequest.disabled=previousStep.disabled=false;
+ }
 };
+async function replaceUnavailableSlot(){
+ showStep(steps.length-1);
+ $('request-status').textContent='Esse horário acabou de ficar indisponível. Escolha outro para continuar.';
+ await slots();
+}
 
 form.onsubmit=document.body.dataset.delivery==='whatsapp'?forwardToWhatsApp:recordRequest;
 const itemFiles=['mecanica','alinhamento','balanceamento','freio','suspensao','injecao','pneus','carros'];
@@ -400,10 +453,12 @@ function setupServices(services){
    photo.alt='Ilustração de '+service.name.toLowerCase();
    if(!reduced.matches)photo.animate([{opacity:.5,transform:'scale(.975)'},{opacity:1,transform:'none'}],{duration:350});
    $('quote').onclick=()=>{
+    if(submitting)return;
     if(service.id==='veiculos' && !Array.from(form.elements.service.options).some(option=>option.value===service.id)){
      const supplied=new Option(service.name,service.id);supplied.hidden=true;form.elements.service.add(supplied);
     }
     selectService(service.id);
+    if(reviewing)showStep(steps.length-1);
    };
   };
   list.append(button);
@@ -489,6 +544,13 @@ function setupBusiness(b){
  const target=$('business');
  const actions=$('contact-actions');
  const directions=$('directions');
+ if(b.google && b.rating!=null && b.reviewCount!=null){
+  const rating=$('hero-rating'),stars=create('span','★★★★★','trust-stars');
+  stars.setAttribute('aria-hidden','true');
+  stars.style.setProperty('--rating-fill',Math.max(0,Math.min(100,b.rating*20))+'%');
+  rating.append(stars,create('span',b.rating.toLocaleString('pt-BR')+' · '+b.reviewCount.toLocaleString('pt-BR')+' avaliações no Google'));
+  external(rating,b.google);
+ }
  if(b.address)target.append(create('p',b.address));
  if(b.hours)target.append(create('p',b.hours,'business-hours'));
  if(b.phone)actions.insertBefore(link('Ligar para a oficina','tel:+'+b.phone),directions);
@@ -501,6 +563,10 @@ function setupBusiness(b){
  if(b.address||b.placeId){
   const query=encodeURIComponent((b.address?'FullCar Auto Service, '+b.address:'FullCar Auto Service'));
   const id=b.placeId?'&destination_place_id='+encodeURIComponent(b.placeId):'';
+  if(/Setor Negrão de Lima.*Goiânia/i.test(b.address||'')){
+   const place=b.placeId?'&query_place_id='+encodeURIComponent(b.placeId):'';
+   external($('hero-location'),'https://www.google.com/maps/search/?api=1&query='+query+place);
+  }
   const button=$('directions');
   button.textContent='Como chegar';
   external(button,'https://www.google.com/maps/dir/?api=1&destination='+query+id);
