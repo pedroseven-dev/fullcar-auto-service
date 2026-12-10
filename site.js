@@ -1,3 +1,4 @@
+import {enlargeMedia} from './experience.js?v=studio2';
 const $=id=>document.getElementById(id);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const methods=['Motor','Rodas','Rodas','Freios','Suspensão','Motor','Pneus','Veículo completo'];
@@ -18,6 +19,12 @@ async function api(path,options){
 const nav=$('nav'),menu=document.querySelector('.menu');
 menu.onclick=()=>menu.setAttribute('aria-expanded',String(nav.classList.toggle('open')));
 nav.addEventListener('click',()=>{nav.classList.remove('open');menu.setAttribute('aria-expanded','false');});
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape' && nav.classList.contains('open')){menu.click();menu.focus();}
+});
+document.addEventListener('pointerdown',event=>{
+ if(nav.classList.contains('open')&&!event.target.closest('.top'))menu.click();
+});
 const navObserver=new IntersectionObserver(entries=>{
  for(const entry of entries)if(entry.isIntersecting){
   nav.querySelector('[aria-current]')?.removeAttribute('aria-current');
@@ -39,8 +46,86 @@ const counter=new IntersectionObserver(([entry])=>{
 },{threshold:.3});
 counter.observe($('count'));
 const form=$('request');
+const formVisibility=new IntersectionObserver(([entry])=>{
+ document.body.classList.toggle('form-in-view',entry.isIntersecting);
+});
+formVisibility.observe(form);
 const initialDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
 form.elements.date.min=initialDate;
+
+const steps = Array.from(form.querySelectorAll('fieldset'));
+const indicators = Array.from(form.querySelectorAll('.step-track li'));
+const nextStep = $('step-next'), previousStep = $('step-back');
+const finish = form.querySelector('.form-finish');
+let stepIndex = 0;
+form.noValidate = true;
+function showStep(index, focus = true) {
+ stepIndex = index;
+ for (const [number, step] of steps.entries()) {
+  step.hidden = number !== index;
+  indicators[number].toggleAttribute('aria-current', number === index);
+  if (number === index) indicators[number].setAttribute('aria-current', 'step');
+  indicators[number].classList.toggle('done', number < index);
+ }
+ previousStep.hidden = index === 0;
+ nextStep.hidden = index === steps.length - 1;
+ finish.hidden = !nextStep.hidden;
+ if (focus) {
+  const legend = steps[index].querySelector('legend');
+  legend.tabIndex = -1;
+  legend.focus();
+ }
+}
+function validateStep(index) {
+ const fields = steps[index].querySelectorAll('input:not([hidden]),select:not([hidden]),textarea');
+ for (const input of fields) {
+  input.setCustomValidity('');
+  let message = '';
+  if (input.validity.valueMissing || (input.required && !input.value.trim())) message = 'Preencha este campo.';
+  else if (!input.validity.valid) message = input.name === 'year' ? 'Informe um ano válido.' : 'Confira o valor informado.';
+  if (!message && input.name === 'phone' && !/^(?:55)?\d{10,11}$/.test(input.value.replace(/\D/g,''))) message='Informe o telefone com DDD.';
+  if (!message && input.name === 'name' && input.value.trim().length < 3) message='Informe seu nome completo.';
+  if (message) {
+   showStep(index, false);
+   input.setCustomValidity(message);
+   $('request-status').textContent = message;
+   input.reportValidity();
+   return false;
+  }
+ }
+ return true;
+}
+nextStep.onclick = () => {
+ if (validateStep(stepIndex)) {
+  $('request-status').textContent = '';
+  showStep(stepIndex + 1);
+ }
+};
+previousStep.onclick = () => {
+ $('request-status').textContent = '';
+ showStep(Math.max(0,stepIndex-1));
+};
+form.addEventListener('input', event => {
+ event.target.setCustomValidity?.('');
+ $('request-status').textContent = '';
+});
+form.addEventListener('submit', event => {
+ if (stepIndex < steps.length - 1) {
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  nextStep.click();
+  return;
+ }
+ for (let index = 0; index < steps.length; index++) {
+  if (!validateStep(index)) {
+   event.preventDefault();
+   event.stopImmediatePropagation();
+   return;
+  }
+ }
+}, true);
+form.addEventListener('reset', () => queueMicrotask(() => showStep(0,false)));
+showStep(0,false);
 
 function installPicker(field,id,placeholder,kind){
  const group=field.parentElement;
@@ -156,7 +241,18 @@ form.addEventListener('reset',()=>queueMicrotask(()=>{
  renderCalendar();
 }));
 
-form.onsubmit=event=>{
+let loadingSlots=0;
+async function slots(){
+ const call=++loadingSlots,time=form.elements.time,date=form.elements.date.value;
+ time.replaceChildren(new Option('A combinar',''));
+ if(!date)return;
+ try{
+  const list=await api('/api/slots?date='+encodeURIComponent(date));
+  if(call===loadingSlots)for(const hour of list)time.add(new Option(hour,hour));
+ }catch(error){if(call===loadingSlots)$('request-status').textContent=error.message;}
+}
+if(form.elements.time)form.elements.date.addEventListener('change',()=>{ $('request-status').textContent='';void slots(); });
+function forwardToWhatsApp(event){
  event.preventDefault();
  const request=Object.fromEntries(new FormData(form));
  const service=form.elements.service.selectedOptions[0].textContent;
@@ -169,9 +265,25 @@ form.onsubmit=event=>{
   'Data de preferência: '+request.date.split('-').reverse().join('/'),
   request.notes.trim()?'Observações: '+request.notes.trim():''
  ].filter(Boolean).join('\n');
+ $('request-status').textContent='Revise e envie sua solicitação no WhatsApp. A oficina confirmará o horário.';
  window.location.assign('https://wa.me/5562984391697?text='+encodeURIComponent(message));
+}
+async function recordRequest(event){
+ event.preventDefault();
+ const submit=form.querySelector('button[type=submit]');
+ submit.disabled=true;
+ const status=$('request-status');
+ try{
+  const data=await api('/api/requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+  form.reset();void slots();
+  status.textContent='Pedido recebido. A oficina entrará em contato para confirmar. Protocolo '+data.id.slice(0,8).toUpperCase()+'.';
+ }catch(error){
+  status.textContent=error.message||'Não foi possível enviar o pedido.';
+  void slots();
+ }finally{submit.disabled=false;}
 };
 
+form.onsubmit=document.body.dataset.delivery==='whatsapp'?forwardToWhatsApp:recordRequest;
 const itemFiles=['mecanica','alinhamento','balanceamento','freio','suspensao','injecao','pneus','carros'];
 const itemsObserver=new IntersectionObserver(entries=>{
  for(const entry of entries){
@@ -194,7 +306,7 @@ for(const item of document.querySelectorAll('.item3d')){
   inner.style.removeProperty('--item-tilt-y');
  });
 }
-let selectedPart=0;
+
 
 function setupServices(services){
  const list=$('service-list');
@@ -206,12 +318,19 @@ function setupServices(services){
    button.setAttribute('aria-pressed','true');
    $('service-name').textContent=service.name;$('service-description').textContent=service.description;
    $('part-label').textContent=methods[service.part];
-   selectedPart=service.part;
+   const selectedPart=service.part;
+   $('service-item').closest('article').classList.toggle('reverse',selectedPart%2===1);
    const photo=$('part-photo');
    const source='./itens/'+itemFiles[selectedPart]+'.jpg';
    if(photo.getAttribute('src')!==source)photo.src=source;
    photo.alt='Ilustração de '+service.name.toLowerCase();
-   $('quote').onclick=()=>{selectService(service.id);};
+   if(!reduced.matches)photo.animate([{opacity:.5,transform:'scale(.975)'},{opacity:1,transform:'none'}],{duration:350});
+   $('quote').onclick=()=>{
+    if(service.id==='veiculos' && !Array.from(form.elements.service.options).some(option=>option.value===service.id)){
+     const supplied=new Option(service.name,service.id);supplied.hidden=true;form.elements.service.add(supplied);
+    }
+    selectService(service.id);
+   };
   };
   list.append(button);
   if(service.id!=='veiculos'){
@@ -245,12 +364,22 @@ function setupMedia(entries){
   }else{
    const video=create('video');video.controls=true;video.preload='none';video.src=item.url;card.append(video);
   }
+  const media=card.querySelector('iframe,video,img');
+  if(media && typeof $('media-dialog').showModal==='function'){
+   const expand=create('button','Ampliar','button quiet');expand.type='button';
+   expand.setAttribute('aria-label','Ampliar '+item.title.toLowerCase());
+   expand.onclick=()=>enlargeMedia(media,item.title,expand);
+   card.append(expand);
+  }
   $('reels').append(card);
  }
 }
 function setupReviews(business,reviews){
  external($('google-reviews'),business.google);
  external($('review-link'),business.reviewUrl);
+ for(const [id,value,label] of [['metric-rating',business.rating,'nota no Google'],['metric-reviews',business.reviewCount,'avaliações no Google']]){
+  if(value!=null){const metric=$(id);metric.replaceChildren(create('strong',value.toLocaleString('pt-BR')),create('span',label));metric.hidden=false;}
+ }
  const panel=$('review-panel');
  if(!reviews.length&&business.rating==null&&business.reviewCount==null)return;
  panel.replaceChildren();
@@ -288,7 +417,7 @@ function setupBusiness(b){
  if(b.phone)actions.insertBefore(link('Ligar para a oficina','tel:+'+b.phone),directions);
  if(b.whatsapp){
   external($('whatsapp'),'https://wa.me/'+b.whatsapp);
-  actions.insertBefore(link('Falar no WhatsApp','https://wa.me/'+b.whatsapp),directions);
+  actions.insertBefore(link('Entrar em contato','https://wa.me/'+b.whatsapp),directions);
  }
  external($('footer-instagram'),b.instagram);
  if(b.instagram)actions.insertBefore(link('Instagram',b.instagram),directions);
@@ -296,7 +425,7 @@ function setupBusiness(b){
   const query=encodeURIComponent((b.address?'FullCar Auto Service, '+b.address:'FullCar Auto Service'));
   const id=b.placeId?'&destination_place_id='+encodeURIComponent(b.placeId):'';
   const button=$('directions');
-  button.textContent='Traçar rota';
+  button.textContent='Como chegar';
   external(button,'https://www.google.com/maps/dir/?api=1&destination='+query+id);
   const frame=create('iframe');
   frame.title='Localização da FullCar';
@@ -305,6 +434,6 @@ function setupBusiness(b){
   $('map').replaceChildren(frame);
  }else external($('directions'),b.google);
 }
-api('./content.json').then(({services,media,business,reviews})=>{
+api(document.body.dataset.delivery==='whatsapp'?'./content.json':'/api/content').then(({services,media,business,reviews})=>{
  setupServices(services);setupMedia(media);setupReviews(business,reviews);setupBusiness(business);
 }).catch(()=>{$('request-status').textContent='Não foi possível carregar os serviços. Atualize a página para tentar novamente.';});
