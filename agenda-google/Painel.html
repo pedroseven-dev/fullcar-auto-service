@@ -103,9 +103,33 @@ input[type="date"], input[type="time"] {
 .calendar-grid button[aria-current="date"] { border-color: #ff8a94; }
 .calendar-footer { justify-content: space-between; margin-bottom: 0; }
 input::-webkit-calendar-picker-indicator { cursor: pointer; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
-.tile, article { background: var(--panel); padding: 16px; border: 1px solid var(--line); }
-.tile strong { display: block; font-size: 27px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)); gap: 16px; margin-block: 20px 30px; }
+.tile {
+  --status-color: #d4d4df;
+  position: relative;
+  min-block-size: 108px;
+  padding: 16px 16px 15px 20px;
+  border: 1px solid #464652;
+  border-radius: 9px;
+  background: linear-gradient(152deg, #303039, #1a1a20 62%, #141419);
+  box-shadow: inset 0 1px #ffffff26, inset 0 -1px #0005, 0 5px 0 #0b0b10, 0 10px 15px #0005;
+}
+.tile::before {
+  content: '';
+  position: absolute;
+  inset: 16px auto 16px 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--status-color);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--status-color) 34%, transparent);
+}
+.tile[data-status="Pendente"] { --status-color: #ffc16a; }
+.tile[data-status="Confirmado"] { --status-color: #91c8ff; }
+.tile[data-status="Concluído"] { --status-color: #69dfaa; }
+.tile[data-status="Cancelado"] { --status-color: #ff8793; }
+.tile span { color: var(--status-color); font-weight: 650; }
+.tile strong { display: block; margin-top: 5px; font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 2px 4px #000a; }
+article { background: var(--panel); padding: 16px; border: 1px solid var(--line); }
 article { margin-bottom: 9px; }
 article p { white-space: pre-wrap; }
 .badge { color: #ff8791; }
@@ -335,7 +359,9 @@ function indicators(rows,start,end){
  const counts=new Map();
  for(const row of rows.filter(item=>item.status!=='Cancelado'))for(const service of row.services)counts.set(service,(counts.get(service)||0)+1);
  for(const [label,count] of ['Pendente','Confirmado','Concluído','Cancelado'].map(status=>[status,rows.filter(row=>row.status===status).length])){
-  const tile=el('div','','tile');tile.append(el('span',label),el('strong',String(count)));$('tiles').append(tile);
+  const tile=el('div','','tile');
+  tile.dataset.status=label;
+  tile.append(el('span',label),el('strong',String(count)));$('tiles').append(tile);
  }
  if(!counts.size)$('services').append(el('p','Sem serviços solicitados neste mês.'));
  const max=Math.max(1,...counts.values());
