@@ -1,35 +1,93 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Agenda FullCar</title>
-<style>*{box-sizing:border-box}body{color-scheme:dark;background:#08080a;color:#f5f5f5;font:16px system-ui;margin:0}main{max-width:960px;margin:auto;padding:32px 18px}h1{border-left:4px solid #d90818;padding-left:14px}section,article{border-top:1px solid #45454b;padding:18px 0}button,input,select{font:inherit;background:#18181b;color:inherit;border:1px solid #555;padding:10px;margin:4px}label{display:inline-grid}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid #ff6875}article h2{font-size:1.2rem}p{white-space:pre-wrap}</style>
-<main><h1>Agenda da oficina</h1><label>Data inicial<input type="date" id="day"></label><label>Visualização<select id="period"><option value="day">Dia</option><option value="week">7 dias</option></select></label><button id="reload">Atualizar</button><p id="message" role="status"></p><section id="list"></section></main>
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><title>Painel FullCar</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color-scheme:dark;background:#08080a;color:#f5f5f5;font:15px system-ui}main{max-width:1100px;margin:auto;padding:26px 18px}header{border-top:4px solid #d90818;padding:24px;background:#18181b}h1,h2,p{margin:0 0 12px}h1{font-size:clamp(28px,5vw,52px)}button,input,select{font:inherit;border:1px solid #62626a;color:inherit;background:#222227;padding:10px}button{cursor:pointer}button[aria-pressed=true],button.primary{background:#a40d1a;border-color:#ff5965}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ff6875}button:disabled{opacity:.5}nav,.tools,.actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;align-items:end}label{display:grid;gap:4px}.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.tile,article{background:#18181b;padding:16px;border:1px solid #3c3c43}.tile strong{display:block;font-size:27px}article{margin-bottom:9px}article p{white-space:pre-wrap}.badge{color:#ff8791}dialog{width:min(440px,95vw);background:#18181b;color:#fff;border:1px solid #67676d;padding:20px}dialog::backdrop{background:#000b}[hidden]{display:none!important}#message{min-height:24px}progress{width:100%;accent-color:#d90818}
+</style>
+<main><header><p>FULLCAR AUTO SERVICE</p><h1>Painel da equipe</h1></header>
+<nav aria-label="Painel"><button id="agenda" aria-pressed="true">Agendamentos</button><button id="metrics" aria-pressed="false">Indicadores do mês</button></nav>
+<div class="tools"><div id="periods" class="actions"><button data-period="day" aria-pressed="true">Dia</button><button data-period="week" aria-pressed="false">Semana</button><button data-period="month" aria-pressed="false">Mês</button></div><label>Data de referência<input type="date" id="day"></label><button id="prev">Anterior</button><button id="today">Hoje</button><button id="next">Próximo</button><button id="reload">Atualizar</button></div>
+<p id="message" role="status"></p><section id="schedule"><h2>Agenda de atendimentos</h2><div id="list"></div></section>
+<section id="dashboard" hidden><h2>Atendimentos do mês</h2><div class="tiles" id="tiles"></div><h2>Serviços mais solicitados</h2><div id="services"></div></section>
+<dialog id="editor"><form id="change"><h2 id="title"></h2><p id="customer"></p><div id="move" class="tools"><label>Nova data<input id="newDay" type="date"></label><label>Novo horário<input id="newTime" type="time"></label></div><p id="error" role="status"></p><div class="actions"><button type="button" id="close">Voltar</button><button class="primary" id="submit">Salvar</button></div></form></dialog></main>
 <script>
-const byId=id=>document.getElementById(id);
-const day=byId('day'),period=byId('period'),list=byId('list'),message=byId('message');
-day.value=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
-let revision=0;
-function element(tag,text){const node=document.createElement(tag);node.textContent=text;return node;}
-function load(){
- const version=++revision;message.textContent='Consultando a agenda…';list.replaceChildren();
- google.script.run.withFailureHandler(e=>{if(version===revision)message.textContent=e.message;}).withSuccessHandler(items=>{
-  if(version!==revision)return;
-  message.textContent=items.length?items.length+' atendimento(s) no período.':'Nenhum atendimento neste período.';
-  for(const row of items){
-   const card=element('article','');card.append(element('h2',row.day.split('-').reverse().join('/')+' · '+row.time+' · '+row.name),element('p',row.status+' · '+row.services.join(', ')),element('p',row.make+' '+row.model+' · '+row.year+' · '+row.phone));
-   if(row.notes)card.append(element('p',row.notes));
-   if(row.status!=='Cancelado'){
-    const date=element('input',''),time=element('input','');date.type='date';date.value=row.day;time.type='time';time.value=row.time;
-    date.setAttribute('aria-label','Nova data');time.setAttribute('aria-label','Novo horário');card.append(date,time);
-    for(const [key,label] of [['confirm','Confirmar'],['move','Reagendar'],['cancel','Cancelar']]){
-     if(key==='confirm'&&row.status==='Confirmado')continue;
-     const btn=element('button',label);card.append(btn);btn.onclick=()=>{
-      if(key==='cancel'&&!confirm('Cancelar este atendimento e liberar o horário?'))return;
-      btn.disabled=true;
-      google.script.run.withSuccessHandler(load).withFailureHandler(e=>{message.textContent=e.message;btn.disabled=false;}).atualizar(row.id,row.stamp,key,date.value,time.value);
-     };
-    }
-   }
-   list.append(card);
-  }
- }).agendaEquipe(day.value,period.value);
+const $=id=>document.getElementById(id);
+const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
+const iso=d=>d.toISOString().slice(0,10);
+const date=s=>new Date(s+'T12:00:00Z');
+const format=s=>s.split('-').reverse().join('/');
+const rangeButtons=[...document.querySelectorAll('[data-period]')];
+let period='day', mode='agenda', revision=0, booking, action;
+$('day').value=today();
+function el(tag,text,cls){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;}
+function range(){
+ const start=date($('day').value||today());
+ const kind=mode==='metrics'?'month':period;
+ if(kind==='week')start.setUTCDate(start.getUTCDate()-(start.getUTCDay()+6)%7);
+ if(kind==='month')start.setUTCDate(1);
+ const end=new Date(start);
+ if(kind==='month')end.setUTCMonth(end.getUTCMonth()+1);
+ else end.setUTCDate(end.getUTCDate()+(kind==='week'?7:1));
+ return {start,end,kind};
 }
-day.onchange=period.onchange=byId('reload').onclick=load;load();
+function read(day,period){return new Promise((ok,fail)=>google.script.run.withSuccessHandler(ok).withFailureHandler(fail).agendaEquipe(day,period));}
+async function load(){
+ const version=++revision,{start,end,kind}=range();
+ $('list').replaceChildren();$('tiles').replaceChildren();$('services').replaceChildren();
+ $('message').textContent='Consultando a agenda…';
+ try{
+  const requests=[];
+  for(let cursor=new Date(start);cursor<end;cursor.setUTCDate(cursor.getUTCDate()+7))requests.push(read(iso(cursor),kind==='day'?'day':'week'));
+  const rows=(await Promise.all(requests)).flat().filter(row=>row.day<iso(end));
+  if(version!==revision)return;
+  const last=new Date(+end-86400000);
+  $('message').textContent=(+last===+start?format(iso(start)):format(iso(start))+' a '+format(iso(last)))+' · '+rows.length+' atendimento(s)';
+  if(mode==='agenda')render(rows);else indicators(rows);
+ }catch(error){if(version===revision)$('message').textContent=error.message;}
+}
+function render(rows){
+ if(!rows.length)$('list').append(el('p','Nenhum atendimento neste período.'));
+ let current='';
+ for(const row of rows){
+  if(row.day!==current){current=row.day;$('list').append(el('h3',format(current)));}
+  const card=el('article');
+  card.append(el('h3',row.time+' · '+row.name),el('p',row.status,'badge'),el('p',row.services.join(', ')),el('p',row.make+' '+row.model+' · '+row.year+' · '+row.phone));
+  if(row.notes)card.append(el('p',row.notes));
+  if(row.status!=='Cancelado'){
+   const buttons=el('div','','actions');card.append(buttons);
+   for(const [key,label] of [['confirm','Confirmar'],['move','Reagendar'],['cancel','Cancelar']]){
+    if(key==='confirm'&&row.status==='Confirmado')continue;
+    const btn=el('button',label);btn.onclick=()=>openEditor(row,key,label);buttons.append(btn);
+   }
+  }
+  $('list').append(card);
+ }
+}
+function indicators(rows){
+ const counts=new Map();
+ for(const row of rows.filter(item=>item.status!=='Cancelado'))for(const service of row.services)counts.set(service,(counts.get(service)||0)+1);
+ for(const [label,count] of [['Solicitações',rows.length],...['Pendente','Confirmado','Cancelado'].map(status=>[status,rows.filter(row=>row.status===status).length])]){
+  const tile=el('div','','tile');tile.append(el('span',label),el('strong',String(count)));$('tiles').append(tile);
+ }
+ if(!counts.size)$('services').append(el('p','Sem serviços solicitados neste mês.'));
+ const max=Math.max(1,...counts.values());
+ for(const [service,count] of [...counts].sort((a,b)=>b[1]-a[1])){
+  const label=el('label',service+' · '+count),bar=el('progress');bar.max=max;bar.value=count;label.append(bar);$('services').append(label);
+ }
+}
+function openEditor(row,key,label){
+ booking=row;action=key;$('title').textContent=label+' atendimento';
+ $('customer').textContent=row.name+' · '+format(row.day)+' às '+row.time;
+ $('move').hidden=key!=='move';$('newDay').required=$('newTime').required=key==='move';
+ $('newDay').value=row.day;$('newTime').value=row.time;$('error').textContent='';$('submit').disabled=false;
+ $('editor').showModal();
+}
+$('close').onclick=()=>$('editor').close();
+$('change').onsubmit=e=>{
+ e.preventDefault();$('submit').disabled=true;
+ google.script.run.withSuccessHandler(()=>{$('editor').close();load();}).withFailureHandler(error=>{$('error').textContent=error.message;$('submit').disabled=false;}).atualizar(booking.id,booking.stamp,action,$('newDay').value,$('newTime').value);
+};
+for(const button of rangeButtons)button.onclick=()=>{period=button.dataset.period;for(const item of rangeButtons)item.setAttribute('aria-pressed',String(item===button));load();};
+for(const id of ['agenda','metrics'])$(id).onclick=()=>{mode=id;const agenda=id==='agenda';$('agenda').setAttribute('aria-pressed',String(agenda));$('metrics').setAttribute('aria-pressed',String(!agenda));$('periods').hidden=$('schedule').hidden=!agenda;$('dashboard').hidden=agenda;load();};
+function shift(step){const {start,kind}=range();if(kind==='month')start.setUTCMonth(start.getUTCMonth()+step);else start.setUTCDate(start.getUTCDate()+step*(kind==='week'?7:1));$('day').value=iso(start);load();}
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('today').onclick=()=>{$('day').value=today();load();};$('day').onchange=$('reload').onclick=load;load();
 </script></html>
