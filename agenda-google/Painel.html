@@ -234,7 +234,8 @@ function range(){
  else end.setUTCDate(end.getUTCDate()+(kind==='week'?7:1));
  return {start,end,kind};
 }
-function read(day,period){return new Promise((ok,fail)=>google.script.run.withSuccessHandler(ok).withFailureHandler(fail).agendaEquipe(day,period));}
+let teamToken='';
+function read(day,period){return new Promise((ok,fail)=>google.script.run.withSuccessHandler(ok).withFailureHandler(fail).agendaEquipe(day,period,teamToken));}
 async function load(){
  $('date-value').textContent=format($('day').value);
  const version=++revision,{start,end,kind}=range();
@@ -248,7 +249,11 @@ async function load(){
   const last=new Date(+end-86400000);
   $('message').textContent=(+last===+start?format(iso(start)):format(iso(start))+' a '+format(iso(last)))+' · '+rows.length+' atendimento(s)';
   if(mode==='agenda')render(rows);else indicators(rows,start,end);
- }catch(error){if(version===revision)$('message').textContent=error.message;}
+ }catch(error){
+  if(version!==revision)return;
+  $('message').textContent=error.message;
+  if(teamPanel.dataset.embedded==='true' && /conta autorizada/.test(error.message))reportEmbedded('login');
+ }
 }
 function render(rows){
  if(!rows.length)$('list').append(el('p','Nenhum atendimento neste período.'));
@@ -379,25 +384,39 @@ function openEditor(row,key,label){
 $('close').onclick=()=>$('editor').close();
 $('change').onsubmit=e=>{
  e.preventDefault();$('submit').disabled=true;
- google.script.run.withSuccessHandler(()=>{$('editor').close();load();}).withFailureHandler(error=>{$('error').textContent=error.message;$('submit').disabled=false;}).atualizar(booking.id,booking.stamp,action,$('newDay').value,$('newTime').value);
+ google.script.run.withSuccessHandler(()=>{$('editor').close();load();}).withFailureHandler(error=>{$('error').textContent=error.message;$('submit').disabled=false;}).atualizar(booking.id,booking.stamp,action,$('newDay').value,$('newTime').value,teamToken);
 };
 for(const button of rangeButtons)button.onclick=()=>{period=button.dataset.period;for(const item of rangeButtons)item.setAttribute('aria-pressed',String(item===button));load();};
 for(const id of ['agenda','metrics'])$(id).onclick=()=>{mode=id;const agenda=id==='agenda';$('agenda').setAttribute('aria-pressed',String(agenda));$('metrics').setAttribute('aria-pressed',String(!agenda));$('periods').hidden=$('schedule').hidden=!agenda;$('dashboard').hidden=agenda;load();};
 function shift(step){const {start,kind}=range();if(kind==='month')start.setUTCMonth(start.getUTCMonth()+step);else start.setUTCDate(start.getUTCDate()+step*(kind==='week'?7:1));$('day').value=iso(start);load();}
 $('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('today').onclick=()=>{$('day').value=today();load();};$('reload').onclick=load;
 const teamPanel=$('team-panel');
+const fullcarSite='https://pedroseven-dev.github.io';
+function reportEmbedded(state){
+ if(state==='login')teamPanel.hidden=true;
+ window.top.postMessage({type:'fullcar-team-state-v2',state},fullcarSite);
+}
 function startPanel(){
  teamPanel.hidden=false;
  load();
 }
 if(teamPanel.dataset.embedded==='true'){
- const site='https://pedroseven-dev.github.io';
  function receiveHost(event){
-  if(window.top===window||event.origin!==site||event.source!==window.top||event.data!=='fullcar-team-host-v1')return;
+  if(window.top===window||event.origin!==fullcarSite||event.source!==window.top||event.data?.type!=='fullcar-team-host-v2')return;
   window.removeEventListener('message',receiveHost);
-  startPanel();
+  const {code,verifier}=event.data;
+  const access=token=>{
+   teamToken=token;
+   google.script.run.withSuccessHandler(()=>{
+    startPanel();
+    reportEmbedded('open');
+   }).withFailureHandler(()=>reportEmbedded('login')).agendaEquipe(today(),'day',teamToken);
+  };
+  if(code&&verifier){
+   google.script.run.withSuccessHandler(access).withFailureHandler(()=>reportEmbedded('login')).redeemTeamLogin(code,verifier);
+  }else access('');
  }
  window.addEventListener('message',receiveHost);
- if(window.top!==window)window.top.postMessage('fullcar-team-ready-v1',site);
+ if(window.top!==window)window.top.postMessage('fullcar-team-ready-v2',fullcarSite);
 }else startPanel();
 </script></html>

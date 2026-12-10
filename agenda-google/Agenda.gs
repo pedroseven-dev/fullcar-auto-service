@@ -70,16 +70,49 @@ function reservar_(input) {
     return {id};
   });
 }
-function agendaEquipe(day,period) {
+function authorizePanel_(token){
+  if(typeof token==='string' && /^[a-f0-9]{64}$/.test(token) && CacheService.getScriptCache().get('team-session:'+digest_(token)))return;
   authorize_();
+}
+function digest_(value){
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,value)).replace(/=+$/,'');
+}
+function randomKey_(){
+  return (Utilities.getUuid()+Utilities.getUuid()).replace(/-/g,'');
+}
+function redeemTeamLogin(code,verifier){
+  if(typeof code!=='string'||typeof verifier!=='string'||!(/^[a-f0-9]{64}$/).test(code)||!(/^[a-f0-9]{64}$/).test(verifier))throw Error('Acesso inválido. Entre pelo Google novamente.');
+  return locked_(()=>{
+    const cache=CacheService.getScriptCache(),key='team-code:'+digest_(code);
+    if(cache.get(key)!==digest_(verifier))throw Error('Seu acesso expirou. Entre pelo Google novamente.');
+    cache.remove(key);
+    const token=randomKey_();
+    cache.put('team-session:'+digest_(token),'1',1800);
+    return token;
+  });
+}
+function teamLogin_(challenge){
+  if(typeof challenge!=='string'||!(/^[A-Za-z0-9_-]{43}$/).test(challenge))throw Error('Volte ao site da FullCar e tente novamente.');
+  try{authorize_();}catch{
+    const retry=ScriptApp.getService().getUrl()+'?acesso=1&desafio='+challenge;
+    const chooser='https://accounts.google.com/AccountChooser?continue='+encodeURIComponent(retry);
+    return HtmlService.createHtmlOutput('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><body style="background:#18181b;color:#fff;font:16px system-ui;padding:24px"><h1>Acesso à equipe FullCar</h1><p><a style="color:#ffc1c5" target="_top" href="'+chooser+'">Escolher a conta Google autorizada</a></p></body></html>').setTitle('Acesso à equipe FullCar');
+  }
+  const code=randomKey_();
+  CacheService.getScriptCache().put('team-code:'+digest_(code),challenge,180);
+  const url='https://pedroseven-dev.github.io/fullcar-auto-service/equipe.html#codigo='+code;
+  return HtmlService.createHtmlOutput('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><body style="background:#18181b;color:#fff;font:16px system-ui;padding:24px"><h1>Conta verificada</h1><p><a style="color:#ffc1c5" target="_top" rel="noreferrer" href="'+url+'">Voltar ao painel da FullCar</a></p></body></html>').setTitle('Acesso à equipe FullCar').addMetaTag('viewport','width=device-width, initial-scale=1');
+}
+function agendaEquipe(day,period,token) {
+  authorizePanel_(token);
   const start=day_(day),days=period==='week'?7:1;
   return calendar_().getEvents(start,new Date(+start+days*86400000)).flatMap(e=>{
     const data=record_(e);
     return data?[{...data,id:e.getId(),stamp:+e.getLastUpdated(),day:Utilities.formatDate(e.getStartTime(),ZONE,'yyyy-MM-dd'),time:Utilities.formatDate(e.getStartTime(),ZONE,'HH:mm')}]:[];
   }).sort((a,b)=>(a.day+a.time).localeCompare(b.day+b.time));
 }
-function atualizar(id,stamp,action,day,time){
-  authorize_();
+function atualizar(id,stamp,action,day,time,token){
+  authorizePanel_(token);
   return locked_(()=>{
     const event=calendar_().getEventById(id), data=event&&record_(event);
     if(!data||+event.getLastUpdated()!==stamp||['Cancelado','Concluído'].includes(data.status))throw Error('Atualize a agenda antes de editar.');
@@ -102,15 +135,10 @@ function json_(fn){
   return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON);
 }
 function doGet(e){
+  if(e.parameter.acesso==='1')return teamLogin_(e.parameter.desafio);
   if(e.parameter.painel==='1' && e.parameter.incorporado==='1'){
-    let html;
-    try {
-      authorize_();
-      html=HtmlService.createHtmlOutputFromFile('Painel').getContent()
-        .replace('data-embedded="false"','data-embedded="true"');
-    } catch {
-      html='<!doctype html><html lang="pt-BR"><meta charset="utf-8"><body style="background:#18181b;color:#f5f5f5;font:16px system-ui;padding:24px"><p>Entre com a conta Google autorizada para abrir o painel da equipe.</p></body></html>';
-    }
+    const html=HtmlService.createHtmlOutputFromFile('Painel').getContent()
+      .replace('data-embedded="false"','data-embedded="true"');
     return HtmlService.createHtmlOutput(html).setTitle('Agenda FullCar').addMetaTag('viewport','width=device-width, initial-scale=1').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   }
   if(e.parameter.painel==='1'){authorize_();return HtmlService.createHtmlOutputFromFile('Painel').setTitle('Agenda FullCar').addMetaTag('viewport','width=device-width, initial-scale=1');}
