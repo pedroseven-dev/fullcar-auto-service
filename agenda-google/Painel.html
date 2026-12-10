@@ -73,12 +73,35 @@ input[type="date"], input[type="time"] {
   box-shadow: inset 0 2px 5px #0007;
   font-variant-numeric: tabular-nums;
 }
-.date-field input {
+.date-field button {
   min-inline-size: 12rem;
   font-size: 1rem;
   color: var(--text);
   border-inline-start: 3px solid #d90818;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
 }
+.calendar-icon { position: relative; width: 17px; height: 16px; border: 1px solid currentColor; border-radius: 3px; }
+.calendar-icon::before { content: ''; position: absolute; inset: 4px 0 auto; border-top: 1px solid currentColor; }
+.calendar-icon::after { content: ''; position: absolute; inset: -3px 3px auto; height: 5px; border-inline: 2px solid currentColor; }
+#date-picker {
+  width: min(390px, calc(100vw - 28px));
+  max-height: calc(100dvh - 24px);
+  border-radius: 13px;
+  border-top: 3px solid #d90818;
+  background: linear-gradient(150deg, #27272e, #15151a 65%);
+  box-shadow: inset 0 1px #ffffff20, 0 8px 0 #0a0a0e, 0 24px 55px #000b;
+}
+#date-picker h2 { font-size: 1.1rem; }
+.calendar-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; margin: 12px 0; text-align: center; }
+.calendar-head button { padding-inline: 12px; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.calendar-grid span { text-align: center; color: var(--muted); font-size: .75rem; }
+.calendar-grid button { min-block-size: 36px; padding: 4px 0; font-variant-numeric: tabular-nums; }
+.calendar-grid button[aria-current="date"] { border-color: #ff8a94; }
+.calendar-footer { justify-content: space-between; margin-bottom: 0; }
 input::-webkit-calendar-picker-indicator { cursor: pointer; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
 .tile, article { background: var(--panel); padding: 16px; border: 1px solid var(--line); }
@@ -93,16 +116,22 @@ dialog::backdrop { background: #000b; }
 progress { width: 100%; accent-color: #d90818; }
 @media (max-width: 640px) {
   .schedule-controls { grid-template-columns: minmax(0, 1fr); padding: 12px; }
-  .date-field input { inline-size: 100%; min-inline-size: 0; }
+  .date-field button { inline-size: 100%; min-inline-size: 0; }
   .schedule-controls .actions button { flex: 1 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 </style>
 <main><header><p>FULLCAR AUTO SERVICE</p><h1>Painel da equipe</h1></header>
 <nav aria-label="Painel"><button id="agenda" aria-pressed="true">Agendamentos</button><button id="metrics" aria-pressed="false">Indicadores do mês</button></nav>
-<div class="schedule-controls"><div id="periods" role="group" aria-label="Período da agenda" class="actions"><button data-period="day" aria-pressed="true">Dia</button><button data-period="week" aria-pressed="false">Semana</button><button data-period="month" aria-pressed="false">Mês</button></div><label class="date-field">Data de referência<input type="date" id="day"></label><div class="actions" role="group" aria-label="Navegação por datas"><button id="prev">Anterior</button><button id="today">Hoje</button><button id="next">Próximo</button><button id="reload">Atualizar</button></div></div>
+<div class="schedule-controls"><div id="periods" role="group" aria-label="Período da agenda" class="actions"><button data-period="day" aria-pressed="true">Dia</button><button data-period="week" aria-pressed="false">Semana</button><button data-period="month" aria-pressed="false">Mês</button></div><div class="date-field"><span id="date-label">Data de referência</span><input type="hidden" id="day"><button id="date-trigger" aria-haspopup="dialog" aria-controls="date-picker" aria-labelledby="date-label date-value"><span id="date-value"></span><span class="calendar-icon" aria-hidden="true"></span></button></div><div class="actions" role="group" aria-label="Navegação por datas"><button id="prev">Anterior</button><button id="today">Hoje</button><button id="next">Próximo</button><button id="reload">Atualizar</button></div></div>
 <p id="message" role="status"></p><section id="schedule"><h2>Agenda de atendimentos</h2><div id="list"></div></section>
 <section id="dashboard" hidden><h2>Atendimentos do mês</h2><div class="tiles" id="tiles"></div><h2>Serviços mais solicitados</h2><div id="services"></div></section>
+<dialog id="date-picker" aria-labelledby="calendar-title">
+ <h2 id="calendar-title">Data de referência</h2>
+ <div class="calendar-head"><button id="month-prev" aria-label="Mês anterior">‹</button><strong id="calendar-month" aria-live="polite"></strong><button id="month-next" aria-label="Próximo mês">›</button></div>
+ <div class="calendar-grid" id="calendar-days"></div>
+ <div class="actions calendar-footer"><button id="calendar-cancel">Fechar</button><button class="primary" id="calendar-today">Hoje</button></div>
+</dialog>
 <dialog id="editor"><form id="change"><h2 id="title"></h2><p id="customer"></p><div id="move" class="tools"><label>Nova data<input id="newDay" type="date"></label><label>Novo horário<input id="newTime" type="time"></label></div><p id="error" role="status"></p><div class="actions"><button type="button" id="close">Voltar</button><button class="primary" id="submit">Salvar</button></div></form></dialog></main>
 <script>
 const $=id=>document.getElementById(id);
@@ -114,6 +143,45 @@ const rangeButtons=[...document.querySelectorAll('[data-period]')];
 let period='day', mode='agenda', revision=0, booking, action;
 $('day').value=today();
 function el(tag,text,cls){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;}
+const monthLabel=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'});
+const dayLabel=new Intl.DateTimeFormat('pt-BR',{dateStyle:'full',timeZone:'UTC'});
+let shownMonth;
+function chooseDate(value){
+ $('day').value=value;
+ $('date-picker').close();
+ load();
+}
+function renderCalendar(){
+ $('calendar-month').textContent=monthLabel.format(shownMonth);
+ const days=$('calendar-days');
+ days.replaceChildren(...['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(label=>el('span',label)));
+ for(let blank=0;blank<shownMonth.getUTCDay();blank++)days.append(el('span'));
+ const year=shownMonth.getUTCFullYear(),month=shownMonth.getUTCMonth();
+ const total=new Date(Date.UTC(year,month+1,0)).getUTCDate();
+ const current=today();
+ for(let number=1;number<=total;number++){
+  const day=new Date(Date.UTC(year,month,number)),value=iso(day);
+  const button=el('button',String(number));
+  button.setAttribute('aria-label',dayLabel.format(day));
+  button.setAttribute('aria-pressed',String(value===$('day').value));
+  if(value===current)button.setAttribute('aria-current','date');
+  button.onclick=()=>chooseDate(value);
+  days.append(button);
+ }
+}
+$('date-trigger').onclick=()=>{
+ shownMonth=date($('day').value);
+ shownMonth.setUTCDate(1);
+ renderCalendar();
+ $('date-picker').showModal();
+ $('calendar-days').querySelector('[aria-pressed="true"]')?.focus();
+};
+for(const [id,step] of [['month-prev',-1],['month-next',1]])$(id).onclick=()=>{
+ shownMonth.setUTCMonth(shownMonth.getUTCMonth()+step);
+ renderCalendar();
+};
+$('calendar-cancel').onclick=()=>$('date-picker').close();
+$('calendar-today').onclick=()=>chooseDate(today());
 function range(){
  const start=date($('day').value||today());
  const kind=mode==='metrics'?'month':period;
@@ -126,6 +194,7 @@ function range(){
 }
 function read(day,period){return new Promise((ok,fail)=>google.script.run.withSuccessHandler(ok).withFailureHandler(fail).agendaEquipe(day,period));}
 async function load(){
+ $('date-value').textContent=format($('day').value);
  const version=++revision,{start,end,kind}=range();
  $('list').replaceChildren();$('tiles').replaceChildren();$('services').replaceChildren();
  $('message').textContent='Consultando a agenda…';
@@ -184,5 +253,5 @@ $('change').onsubmit=e=>{
 for(const button of rangeButtons)button.onclick=()=>{period=button.dataset.period;for(const item of rangeButtons)item.setAttribute('aria-pressed',String(item===button));load();};
 for(const id of ['agenda','metrics'])$(id).onclick=()=>{mode=id;const agenda=id==='agenda';$('agenda').setAttribute('aria-pressed',String(agenda));$('metrics').setAttribute('aria-pressed',String(!agenda));$('periods').hidden=$('schedule').hidden=!agenda;$('dashboard').hidden=agenda;load();};
 function shift(step){const {start,kind}=range();if(kind==='month')start.setUTCMonth(start.getUTCMonth()+step);else start.setUTCDate(start.getUTCDate()+step*(kind==='week'?7:1));$('day').value=iso(start);load();}
-$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('today').onclick=()=>{$('day').value=today();load();};$('day').onchange=$('reload').onclick=load;load();
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('today').onclick=()=>{$('day').value=today();load();};$('reload').onclick=load;load();
 </script></html>
