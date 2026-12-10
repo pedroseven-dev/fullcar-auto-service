@@ -19,7 +19,7 @@ export const defaults = {
   google:'https://share.google/DHgtim5S2BktjUpjo',
   reviewUrl:'https://www.google.com/search?q=FullCar+Auto+Service&kgmid=/g/11rrqjb_73#lrd=0x935ef349eb44df59:0x30d4a638a1f02696,3',
   rating:4.9,
-  reviewCount:33
+  reviewCount:32
  },
  reviews:[
   {name:'Hiago Mendes',text:'Atendimento top, serviço show',stars:5,date:''},

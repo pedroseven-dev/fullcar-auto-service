@@ -194,10 +194,18 @@ function block(input){
   return {ok:true};
  });
 }
-const files={'/':['public/index.html','text/html'],'/painel':['public/admin.html','text/html'],'/privacidade':['public/privacy.html','text/html'],'/style.css':['public/style.css','text/css'],'/site.js':['public/site.js','text/javascript'],'/scene.js':['public/scene.js','text/javascript'],'/admin.js':['public/admin.js','text/javascript'],'/fullcar.jpg':['public/fullcar.jpg','image/jpeg'],'/icon.svg':['public/icon.svg','image/svg+xml']};
+const files={'/':['public/index.html','text/html'],'/painel':['public/admin.html','text/html'],'/privacidade':['public/privacy.html','text/html'],'/style.css':['public/style.css','text/css'],'/site.js':['public/site.js','text/javascript'],'/experience.js':['public/experience.js','text/javascript'],'/creditos.html':['public/creditos.html','text/html'],'/admin.js':['public/admin.js','text/javascript'],'/fullcar.jpg':['public/fullcar.jpg','image/jpeg'],'/icon.svg':['public/icon.svg','image/svg+xml']};
 for(const item of ['hero','mecanica','alinhamento','balanceamento','freio','suspensao','injecao','pneus','carros']){
  const path='/itens/'+item+'.jpg';
  files[path]=['public'+path,'image/jpeg'];
+}
+for(const [name,type] of Object.entries({
+ 'conceito.glb':'model/gltf-binary','viewer.min.js':'text/javascript','estudio.hdr':'application/octet-stream',
+ 'carro.webp':'image/webp','marca.webp':'image/webp','compartilhar.jpg':'image/jpeg',
+ 'display.woff2':'font/woff2','texto.woff2':'font/woff2','LICENCAS.txt':'text/plain'
+})){
+ const path='/studio/'+name;
+ files[path]=['public'+path,type];
 }
 const mime=value=>value.startsWith('text/')?value+'; charset=utf-8':value;
 const json=(res,value,status=200)=>{res.writeHead(status,{'Content-Type':mime('application/json')+'; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(value));};
@@ -207,7 +215,7 @@ function serve(req,res,path){
  if(path==='/'){
   const {business}=config();
   const ld={ '@context':'https://schema.org','@type':'AutoRepair',name:'FullCar Auto Service',url:origin,image:origin+'/fullcar.jpg',...(business.address&&{address:business.address}),...(business.phone&&{telephone:'+'+business.phone}),...(business.google&&{hasMap:business.google})};
-  payload=payload.toString().replace('content="/fullcar.jpg"','content="'+origin+'/fullcar.jpg"').replace('</head>','<script type="application/ld+json">'+JSON.stringify(ld).replace(/</g,'\\u003c')+'</script></head>');
+  payload=payload.toString().replace('content="/studio/compartilhar.jpg"','content="'+origin+'/studio/compartilhar.jpg"').replace('</head>','<script type="application/ld+json">'+JSON.stringify(ld).replace(/</g,'\\u003c')+'</script></head>');
  }
  res.writeHead(200,{'Content-Type':mime(type),'Cache-Control':path==='/painel'?'no-store':type==='text/html'?'no-cache':'public, max-age=3600',...(path==='/painel'&&{'X-Robots-Tag':'noindex, nofollow'})});
  res.end(req.method==='HEAD'?undefined:payload);
@@ -216,7 +224,8 @@ createServer(async (req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');
  res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
  res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
- res.setHeader('Content-Security-Policy',"default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; frame-src https://www.instagram.com https://maps.google.com https://www.google.com; img-src 'self' https:; media-src 'self' https:");
+ const viewerPolicy=req.url.split('?')[0]==='/' ? "; script-src 'self' 'wasm-unsafe-eval'; style-src-elem 'self' 'sha256-yhlpZVZMy2vXExwTGihUWVSrOxyhMuvj+Ygg7pyBWek='" : '';
+ res.setHeader('Content-Security-Policy',"default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; frame-src https://www.instagram.com https://maps.google.com https://www.google.com; connect-src 'self' blob:; img-src 'self' https: blob: data:; media-src 'self' https:"+viewerPolicy);
  if(secure)res.setHeader('Strict-Transport-Security','max-age=31536000');
  try{
   const parsed=new URL(req.url,origin),path=parsed.pathname,method=req.method;

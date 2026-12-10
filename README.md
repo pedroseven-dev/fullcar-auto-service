@@ -1,6 +1,10 @@
 # FullCar Auto Service
 
-Site institucional em português com WebGL nativo, pedidos de atendimento e painel da oficina. Node.js 24+ e SQLite integrado. Sem dependências npm.
+Site institucional em português com carro-conceito em glTF, pedidos de atendimento e painel da oficina. Node.js 24+ e SQLite integrado. O modelo, a iluminação HDR, o visualizador e as fontes são servidos localmente. As atribuições estão em `public/creditos.html` e `public/studio/LICENCAS.txt`.
+
+## Versão para o GitHub Pages
+
+Execute `npm run build:pages` para gerar `dist/fullcar-auto-service/`. A pasta contém os arquivos públicos que vão na raiz da branch `gh-pages`. Nessa versão, o formulário prepara a mensagem para o WhatsApp. A versão Node continua registrando pedidos no SQLite.
 
 ## Executar
 
