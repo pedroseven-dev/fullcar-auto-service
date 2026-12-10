@@ -1,11 +1,106 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><title>Painel FullCar</title>
 <style>
-*{box-sizing:border-box}body{margin:0;color-scheme:dark;background:#08080a;color:#f5f5f5;font:15px system-ui}main{max-width:1100px;margin:auto;padding:26px 18px}header{border-top:4px solid #d90818;padding:24px;background:#18181b}h1,h2,p{margin:0 0 12px}h1{font-size:clamp(28px,5vw,52px)}button,input,select{font:inherit;border:1px solid #62626a;color:inherit;background:#222227;padding:10px}button{cursor:pointer}button[aria-pressed=true],button.primary{background:#a40d1a;border-color:#ff5965}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ff6875}button:disabled{opacity:.5}nav,.tools,.actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;align-items:end}label{display:grid;gap:4px}.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.tile,article{background:#18181b;padding:16px;border:1px solid #3c3c43}.tile strong{display:block;font-size:27px}article{margin-bottom:9px}article p{white-space:pre-wrap}.badge{color:#ff8791}dialog{width:min(440px,95vw);background:#18181b;color:#fff;border:1px solid #67676d;padding:20px}dialog::backdrop{background:#000b}[hidden]{display:none!important}#message{min-height:24px}progress{width:100%;accent-color:#d90818}
+:root {
+  color-scheme: dark;
+  --page: #08080a;
+  --panel: #18181b;
+  --line: #36363e;
+  --text: #f5f5f5;
+  --muted: #c0c0c8;
+  --focus: #ff8a94;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font: 15px system-ui; }
+main { max-width: 1100px; margin: auto; padding: 26px 18px; }
+header { border-top: 4px solid #d90818; padding: 24px; background: var(--panel); }
+h1, h2, p { margin: 0 0 12px; }
+h1 { font-size: clamp(28px, 5vw, 52px); }
+button, input { font: inherit; color: inherit; }
+button {
+  --top: #34343d;
+  --bottom: #202027;
+  --edge: #555561;
+  --base: #0a0a0d;
+  min-block-size: 42px;
+  padding: 9px 15px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: linear-gradient(180deg, var(--top), var(--bottom));
+  box-shadow: inset 0 1px #ffffff24, 0 3px 0 var(--base), 0 6px 12px #0005;
+  font-weight: 650;
+  cursor: pointer;
+  transition: filter .15s, transform .15s, box-shadow .15s;
+}
+button[aria-pressed="true"], button.primary {
+  --top: #bd1927;
+  --bottom: #8a101c;
+  --edge: #e14653;
+  --base: #4e070f;
+}
+button[data-action="cancel"] { color: #ffb5bb; }
+@media (hover: hover) {
+  button:not(:disabled):hover { filter: brightness(1.16); transform: translateY(-1px); }
+}
+button:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 3px #0006, 0 1px var(--base);
+}
+button:disabled { opacity: .55; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+nav, .tools, .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; align-items: end; }
+.schedule-controls {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-items: center;
+  gap: 16px 22px;
+  margin-block: 18px;
+  padding: 16px;
+  background: linear-gradient(180deg, #19191f, #121216);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.schedule-controls .actions { margin: 0; }
+#periods { grid-column: 1 / -1; }
+label { display: grid; gap: 6px; }
+.date-field { color: var(--muted); font-size: .875rem; font-weight: 650; }
+input[type="date"], input[type="time"] {
+  min-block-size: 44px;
+  padding: 8px 12px;
+  border: 1px solid #62626f;
+  border-radius: 7px;
+  background: #101014;
+  box-shadow: inset 0 2px 5px #0007;
+  font-variant-numeric: tabular-nums;
+}
+.date-field input {
+  min-inline-size: 12rem;
+  font-size: 1rem;
+  color: var(--text);
+  border-inline-start: 3px solid #d90818;
+}
+input::-webkit-calendar-picker-indicator { cursor: pointer; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.tile, article { background: var(--panel); padding: 16px; border: 1px solid var(--line); }
+.tile strong { display: block; font-size: 27px; }
+article { margin-bottom: 9px; }
+article p { white-space: pre-wrap; }
+.badge { color: #ff8791; }
+dialog { width: min(440px, 95vw); background: var(--panel); color: var(--text); border: 1px solid #67676d; padding: 20px; }
+dialog::backdrop { background: #000b; }
+[hidden] { display: none !important; }
+#message { min-height: 24px; }
+progress { width: 100%; accent-color: #d90818; }
+@media (max-width: 640px) {
+  .schedule-controls { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  .date-field input { inline-size: 100%; min-inline-size: 0; }
+  .schedule-controls .actions button { flex: 1 0 auto; }
+}
+@media (prefers-reduced-motion: reduce) { button { transition: none; } }
 </style>
 <main><header><p>FULLCAR AUTO SERVICE</p><h1>Painel da equipe</h1></header>
 <nav aria-label="Painel"><button id="agenda" aria-pressed="true">Agendamentos</button><button id="metrics" aria-pressed="false">Indicadores do mês</button></nav>
-<div class="tools"><div id="periods" class="actions"><button data-period="day" aria-pressed="true">Dia</button><button data-period="week" aria-pressed="false">Semana</button><button data-period="month" aria-pressed="false">Mês</button></div><label>Data de referência<input type="date" id="day"></label><button id="prev">Anterior</button><button id="today">Hoje</button><button id="next">Próximo</button><button id="reload">Atualizar</button></div>
+<div class="schedule-controls"><div id="periods" role="group" aria-label="Período da agenda" class="actions"><button data-period="day" aria-pressed="true">Dia</button><button data-period="week" aria-pressed="false">Semana</button><button data-period="month" aria-pressed="false">Mês</button></div><label class="date-field">Data de referência<input type="date" id="day"></label><div class="actions" role="group" aria-label="Navegação por datas"><button id="prev">Anterior</button><button id="today">Hoje</button><button id="next">Próximo</button><button id="reload">Atualizar</button></div></div>
 <p id="message" role="status"></p><section id="schedule"><h2>Agenda de atendimentos</h2><div id="list"></div></section>
 <section id="dashboard" hidden><h2>Atendimentos do mês</h2><div class="tiles" id="tiles"></div><h2>Serviços mais solicitados</h2><div id="services"></div></section>
 <dialog id="editor"><form id="change"><h2 id="title"></h2><p id="customer"></p><div id="move" class="tools"><label>Nova data<input id="newDay" type="date"></label><label>Novo horário<input id="newTime" type="time"></label></div><p id="error" role="status"></p><div class="actions"><button type="button" id="close">Voltar</button><button class="primary" id="submit">Salvar</button></div></form></dialog></main>
@@ -56,7 +151,7 @@ function render(rows){
    const buttons=el('div','','actions');card.append(buttons);
    for(const [key,label] of [['confirm','Confirmar'],['move','Reagendar'],['cancel','Cancelar']]){
     if(key==='confirm'&&row.status==='Confirmado')continue;
-    const btn=el('button',label);btn.onclick=()=>openEditor(row,key,label);buttons.append(btn);
+    const btn=el('button',label);btn.dataset.action=key;btn.onclick=()=>openEditor(row,key,label);buttons.append(btn);
    }
   }
   $('list').append(card);
