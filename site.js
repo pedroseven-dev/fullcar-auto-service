@@ -1,4 +1,17 @@
 import {enlargeMedia} from './experience.js?v=studio2';
+if(performance.getEntriesByType('navigation')[0]?.type==='reload'){
+ const previous=history.scrollRestoration;
+ history.scrollRestoration='manual';
+ if(location.hash)history.replaceState(history.state,'',location.pathname+location.search);
+ const returnToTop=()=>window.scrollTo({top:0,left:0,behavior:'instant'});
+ returnToTop();
+ window.addEventListener('pageshow',()=>{
+  requestAnimationFrame(()=>{
+   returnToTop();
+   history.scrollRestoration=previous;
+  });
+ },{once:true});
+}
 const $=id=>document.getElementById(id);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const methods=['Motor','Rodas','Rodas','Freios','Suspensão','Motor','Pneus','Veículo completo'];
