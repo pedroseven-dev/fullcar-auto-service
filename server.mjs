@@ -30,6 +30,7 @@ db.exec(`
  CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, expires INTEGER NOT NULL);
 `);
 db.prepare('INSERT OR IGNORE INTO config VALUES (1,?)').run(JSON.stringify(defaults));
+db.prepare("UPDATE config SET value=json_set(value,'$.business.instagram',?) WHERE json_extract(value,'$.business.instagram')=?").run(defaults.business.instagram,'https://www.instagram.com/fullcar_auto_service/');
 const config = () => JSON.parse(db.prepare('SELECT value FROM config WHERE id=1').get().value);
 const fail = (message,status=400) => {throw Object.assign(new Error(message),{status});};
 function transaction(run) {
