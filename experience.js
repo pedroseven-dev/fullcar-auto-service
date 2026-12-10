@@ -71,18 +71,6 @@ const stageObserver = new IntersectionObserver(([entry]) => {
 });
 stageObserver.observe(stage);
 
-const reveal = new IntersectionObserver(entries => {
-  for (const entry of entries) {
-    if (!entry.isIntersecting) continue;
-    reveal.unobserve(entry.target);
-    if (!reducedMotion.matches) entry.target.animate(
-      [{opacity: .55, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}],
-      {duration: 460, easing: 'cubic-bezier(.2,.6,.3,1)'}
-    );
-  }
-}, {threshold: .12});
-document.querySelectorAll('.section-head,.about-head,.ledger,.inspect-copy,.booking-intro').forEach(el => reveal.observe(el));
-
 export function enlargeMedia(media, title, trigger) {
   const dialog = document.getElementById('media-dialog');
   const marker = document.createComment('posição da mídia');
