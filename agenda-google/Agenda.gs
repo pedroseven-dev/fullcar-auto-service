@@ -6,8 +6,7 @@ const PREFIX = 'FullCar · ';
 function authorize_() {
   const active = Session.getActiveUser().getEmail().toLowerCase();
   const owner = Session.getEffectiveUser().getEmail().toLowerCase();
-  const team = (PropertiesService.getScriptProperties().getProperty('ADMIN_ACCOUNTS') || '').toLowerCase().split(/[\s,;]+/);
-  if (!active || (active !== owner && !team.includes(active))) throw Error('Entre com a conta autorizada da oficina.');
+  if (!active || active !== owner) throw Error('Entre com a conta autorizada da oficina.');
 }
 function locked_(run) {
   const lock = LockService.getScriptLock();
@@ -58,7 +57,7 @@ function text_(value,min,max) {
   if(typeof value!=='string'||value.trim().length<min||value.length>max)throw Error('Confira os dados informados.');
   return value.trim();
 }
-function reservar(input) {
+function reservar_(input) {
   const services=Array.isArray(input.service)?[...new Set(input.service)]:[];
   if(!services.length||!services.every(id=>SERVICES.includes(id)))throw Error('Selecione os serviços.');
   const name=text_(input.name,3,100),phone=text_(input.phone,10,25).replace(/\D/g,'');
@@ -83,9 +82,13 @@ function atualizar(id,stamp,action,day,time){
   authorize_();
   return locked_(()=>{
     const event=calendar_().getEventById(id), data=event&&record_(event);
-    if(!data||+event.getLastUpdated()!==stamp||data.status==='Cancelado')throw Error('Atualize a agenda antes de editar.');
+    if(!data||+event.getLastUpdated()!==stamp||['Cancelado','Concluído'].includes(data.status))throw Error('Atualize a agenda antes de editar.');
     if(action==='cancel')data.status='Cancelado';
     else if(action==='confirm')data.status='Confirmado';
+    else if(action==='complete'){
+      if(data.status!=='Confirmado'||+event.getStartTime()>Date.now())throw Error('Conclua somente um atendimento confirmado cujo horário já começou.');
+      data.status='Concluído';
+    }
     else if(action==='move'){
       if(!slots_(day,id).includes(time))throw Error('Horário indisponível.');
       const start=new Date(day+'T'+time+':00-03:00');
@@ -102,4 +105,4 @@ function doGet(e){
   if(e.parameter.painel==='1'){authorize_();return HtmlService.createHtmlOutputFromFile('Painel').setTitle('Agenda FullCar').addMetaTag('viewport','width=device-width, initial-scale=1');}
   return json_(()=>slots_(e.parameter.date));
 }
-function doPost(e){return json_(()=>reservar(JSON.parse(e.postData.contents)));}
+function doPost(e){return json_(()=>reservar_(JSON.parse(e.postData.contents)));}

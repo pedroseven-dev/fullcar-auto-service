@@ -114,6 +114,24 @@ dialog::backdrop { background: #000b; }
 [hidden] { display: none !important; }
 #message { min-height: 24px; }
 progress { width: 100%; accent-color: #d90818; }
+.metric-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-bottom:20px; }
+.metric { --accent:#a7b0c0;display:grid;gap:12px;padding:16px;border-radius:12px;background:#16161c;box-shadow:0 6px 0 #0a0a0d; }
+.metric[data-trend="up"] { --accent:#4ee0a1; }
+.metric[data-trend="down"] { --accent:#ff727f; }
+.metric-head,.metric-tools,.metric-foot { display:flex;flex-wrap:wrap;align-items:center;gap:8px; }
+.metric-head { justify-content:space-between; }
+.metric-head h3 { margin:0; }
+.metric-tools button,.metric-tools select { min-height:36px;padding:5px 9px; }
+.metric-tools select { color:inherit;background:#25252d;border:1px solid #686872;border-radius:6px;font:inherit; }
+.metric-plot { position:relative;display:grid;grid-template-columns:minmax(4rem,38%) 1fr;align-items:center;min-height:146px; }
+.metric-total { font-size:clamp(34px,5vw,56px);letter-spacing:-.05em; }
+.metric-chart { position:relative;color:var(--accent); }
+.metric-chart svg { display:block;width:100%;height:140px;overflow:visible; }
+.metric-chart:focus-visible { outline:2px solid var(--focus);outline-offset:3px; }
+.metric-glow { position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 65% 78%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 68%),radial-gradient(#ffffff37 1px,transparent 1px) 0 0/9px 9px;mask-image:linear-gradient(90deg,transparent,#000 55%); }
+.metric-point { position:absolute;left:0;top:3px;background:#111116;border:1px solid #646470;border-radius:6px;color:#fff;padding:4px 8px;font-size:.75rem;pointer-events:none; }
+.metric-foot { border-top:1px solid var(--line);padding-top:10px;color:var(--muted);font-size:.8rem; }
+.metric-foot strong,.metric-trend { color:var(--accent); }
 @media (max-width: 640px) {
   .schedule-controls { grid-template-columns: minmax(0, 1fr); padding: 12px; }
   .date-field button { inline-size: 100%; min-inline-size: 0; }
@@ -125,7 +143,7 @@ progress { width: 100%; accent-color: #d90818; }
 <nav aria-label="Painel"><button id="agenda" aria-pressed="true">Agendamentos</button><button id="metrics" aria-pressed="false">Indicadores do mês</button></nav>
 <div class="schedule-controls"><div id="periods" role="group" aria-label="Período da agenda" class="actions"><button data-period="day" aria-pressed="true">Dia</button><button data-period="week" aria-pressed="false">Semana</button><button data-period="month" aria-pressed="false">Mês</button></div><div class="date-field"><span id="date-label">Data de referência</span><input type="hidden" id="day"><button id="date-trigger" aria-haspopup="dialog" aria-controls="date-picker" aria-labelledby="date-label date-value"><span id="date-value"></span><span class="calendar-icon" aria-hidden="true"></span></button></div><div class="actions" role="group" aria-label="Navegação por datas"><button id="prev">Anterior</button><button id="today">Hoje</button><button id="next">Próximo</button><button id="reload">Atualizar</button></div></div>
 <p id="message" role="status"></p><section id="schedule"><h2>Agenda de atendimentos</h2><div id="list"></div></section>
-<section id="dashboard" hidden><h2>Atendimentos do mês</h2><div class="tiles" id="tiles"></div><h2>Serviços mais solicitados</h2><div id="services"></div></section>
+<section id="dashboard" hidden><h2>Atendimentos do mês</h2><div class="metric-grid" id="metrics-charts"></div><div class="tiles" id="tiles"></div><h2>Serviços mais solicitados</h2><div id="services"></div></section>
 <dialog id="date-picker" aria-labelledby="calendar-title">
  <h2 id="calendar-title">Data de referência</h2>
  <div class="calendar-head"><button id="month-prev" aria-label="Mês anterior">‹</button><strong id="calendar-month" aria-live="polite"></strong><button id="month-next" aria-label="Próximo mês">›</button></div>
@@ -196,7 +214,7 @@ function read(day,period){return new Promise((ok,fail)=>google.script.run.withSu
 async function load(){
  $('date-value').textContent=format($('day').value);
  const version=++revision,{start,end,kind}=range();
- $('list').replaceChildren();$('tiles').replaceChildren();$('services').replaceChildren();
+ $('list').replaceChildren();$('tiles').replaceChildren();$('services').replaceChildren();$('metrics-charts').replaceChildren();
  $('message').textContent='Consultando a agenda…';
  try{
   const requests=[];
@@ -205,7 +223,7 @@ async function load(){
   if(version!==revision)return;
   const last=new Date(+end-86400000);
   $('message').textContent=(+last===+start?format(iso(start)):format(iso(start))+' a '+format(iso(last)))+' · '+rows.length+' atendimento(s)';
-  if(mode==='agenda')render(rows);else indicators(rows);
+  if(mode==='agenda')render(rows);else indicators(rows,start,end);
  }catch(error){if(version===revision)$('message').textContent=error.message;}
 }
 function render(rows){
@@ -216,20 +234,107 @@ function render(rows){
   const card=el('article');
   card.append(el('h3',row.time+' · '+row.name),el('p',row.status,'badge'),el('p',row.services.join(', ')),el('p',row.make+' '+row.model+' · '+row.year+' · '+row.phone));
   if(row.notes)card.append(el('p',row.notes));
-  if(row.status!=='Cancelado'){
+  if(!['Cancelado','Concluído'].includes(row.status)){
    const buttons=el('div','','actions');card.append(buttons);
-   for(const [key,label] of [['confirm','Confirmar'],['move','Reagendar'],['cancel','Cancelar']]){
+   for(const [key,label] of [['confirm','Confirmar'],['complete','Concluir'],['move','Reagendar'],['cancel','Cancelar']]){
     if(key==='confirm'&&row.status==='Confirmado')continue;
+    if(key==='complete'&&(row.status!=='Confirmado'||+new Date(row.day+'T'+row.time+':00-03:00')>Date.now()))continue;
     const btn=el('button',label);btn.dataset.action=key;btn.onclick=()=>openEditor(row,key,label);buttons.append(btn);
    }
   }
   $('list').append(card);
  }
 }
-function indicators(rows){
+function metricCard(title,series,unit){
+ const card=el('article','','metric'),head=el('div','','metric-head'),tools=el('div','','metric-tools');
+ const trend=el('strong','','metric-trend'),periodSelect=el('select');
+ periodSelect.setAttribute('aria-label','Período de '+title.toLowerCase());
+ for(const [value,label] of [['0','Mês inteiro'],['7','Últimos 7 dias'],['14','Últimos 14 dias'],['30','Últimos 30 dias']])periodSelect.add(new Option(label,value));
+ const curve=el('button','Curva'),bar=el('button','Barras');
+ tools.append(curve,bar,trend,periodSelect);head.append(el('h3',title),tools);
+ const plot=el('div','','metric-plot'),total=el('strong','','metric-total'),chart=el('div','','metric-chart'),hint=el('output','','metric-point'),foot=el('div','','metric-foot');
+ chart.tabIndex=0;chart.setAttribute('aria-label',title+' por dia. Use as setas para consultar cada data.');
+ plot.append(total,chart);card.append(head,plot,foot);
+ const number=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1});
+ const compact=new Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigits:2});
+ const signed=value=>(value>0?'+':value<0?'−':'')+number.format(Math.abs(value));
+ let view='curve',points=[],coordinates=[],marker,index=-1;
+ function svg(tag,attrs){
+  const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
+  return node;
+ }
+ function focusPoint(next){
+  index=next;hint.hidden=next<0;
+  marker?.remove();
+  if(next<0)return;
+  const {x,y}=coordinates[next];
+  hint.textContent=number.format(points[next].value)+' '+unit+' · '+format(points[next].day);
+  const canvas=chart.querySelector('svg');
+  marker=svg('circle',{cx:x,cy:y,r:4,fill:'#131318',stroke:'currentColor','stroke-width':2});
+  canvas.append(marker);
+ }
+ function draw(){
+  points=Number(periodSelect.value)?series.slice(-Number(periodSelect.value)):series;
+  const values=points.map(p=>p.value),sum=values.reduce((a,b)=>a+b,0),first=values[0]||0,last=values.at(-1)||0;
+  const delta=last-first,relative=first?delta/first:0;
+  card.dataset.trend=delta>0?'up':delta<0?'down':'flat';
+  trend.textContent=(delta>0?'↑ ':delta<0?'↓ ':'→ ')+(first?relative.toLocaleString('pt-BR',{style:'percent',minimumFractionDigits:1}):signed(delta));
+  total.textContent=compact.format(sum);total.title=number.format(sum)+' '+unit;
+  curve.setAttribute('aria-pressed',String(view==='curve'));bar.setAttribute('aria-pressed',String(view==='bar'));
+  foot.replaceChildren(el('strong',signed(last-(values.at(-2)||0))+' no último dia'),el('span','Máx. '+number.format(Math.max(0,...values))),el('span','Mín. '+number.format(values.length?Math.min(...values):0)),el('span','Média '+number.format(values.length?sum/values.length:0)));
+  chart.replaceChildren(el('div','','metric-glow'));marker=null;
+  if(points.length<2){index=-1;chart.append(el('p','Ainda sem dados para o gráfico.'));return;}
+  const canvas=svg('svg',{viewBox:'0 0 300 140',preserveAspectRatio:'none','aria-hidden':'true'});
+  const max=Math.max(1,...values),band=284/points.length;
+  coordinates=values.map((value,i)=>({x:view==='bar'?8+band*(i+.5):8+i*284/(values.length-1),y:130-value/max*108}));
+  if(view==='bar'){
+   for(const {x,y} of coordinates)canvas.append(svg('rect',{x:x-band*.34,y,width:band*.68,height:Math.max(1,130-y),rx:Math.min(5,band*.15),fill:'currentColor',opacity:.75}));
+  }else{
+   const path=coordinates.slice(1).reduce((d,p,i)=>{
+    const prev=coordinates[i],mid=(prev.x+p.x)/2;
+    return d+' C '+mid+' '+prev.y+' '+mid+' '+p.y+' '+p.x+' '+p.y;
+   },'M '+coordinates[0].x+' '+coordinates[0].y);
+   const gradientId='fade-'+unit;
+   const defs=svg('defs',{}),gradient=svg('linearGradient',{id:gradientId,x1:0,x2:0,y1:0,y2:1});
+   gradient.append(svg('stop',{'stop-color':'currentColor','stop-opacity':.45}),svg('stop',{offset:1,'stop-color':'currentColor','stop-opacity':0}));defs.append(gradient);
+   canvas.append(defs,svg('path',{d:path+' L 292 138 L 8 138 Z',fill:'url(#'+gradientId+')'}),svg('path',{d:path,fill:'none',stroke:'currentColor','stroke-width':2.5}));
+  }
+  chart.append(canvas,hint);focusPoint(points.length-1);
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)canvas.animate(view==='bar'?[{transform:'scaleY(.05)',transformOrigin:'bottom'},{transform:'scaleY(1)',transformOrigin:'bottom'}]:[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:view==='bar'?700:900,easing:'ease-in-out'});
+ }
+ chart.onpointermove=event=>{
+  if(points.length<2)return;
+  const bounds=chart.getBoundingClientRect(),x=(event.clientX-bounds.left)/bounds.width*300;
+  const nearest=coordinates.reduce((best,point,i)=>Math.abs(point.x-x)<Math.abs(coordinates[best].x-x)?i:best,0);
+  if(nearest!==index)focusPoint(nearest);
+ };
+ chart.onpointerleave=()=>{if(points.length>1)focusPoint(-1);};
+ chart.onkeydown=event=>{
+  if(points.length<2||!['ArrowLeft','ArrowRight','Home','End','Escape'].includes(event.key)||(event.key==='Escape'&&index<0))return;
+  event.preventDefault();event.stopPropagation();
+  const next={Home:0,End:points.length-1,Escape:-1,ArrowLeft:Math.max(0,index-1),ArrowRight:Math.min(points.length-1,index+1)};
+  focusPoint(next[event.key]);
+ };
+ curve.onclick=()=>{view='curve';draw();};bar.onclick=()=>{view='bar';draw();};periodSelect.onchange=draw;
+ draw();return card;
+}
+function indicators(rows,start,end){
+ const daily=new Map();
+ const lastDay=[today(),...rows.map(row=>row.day)].sort().at(-1);
+ for(let day=new Date(start);day<end&&iso(day)<=lastDay;day.setUTCDate(day.getUTCDate()+1))daily.set(iso(day),[0,0]);
+ for(const row of rows){
+  if(row.status==='Cancelado')continue;
+  if(!daily.has(row.day))daily.set(row.day,[0,0]);
+  const point=daily.get(row.day);
+  point[0]++;
+  if(row.status==='Concluído')point[1]+=row.services.length;
+ }
+ const dates=[...daily.keys()].sort();
+ $('metrics-charts').append(...['Agendamentos','Serviços concluídos'].map((label,index)=>metricCard(label,dates.map(day=>({day,value:daily.get(day)[index]})),index?'serviços':'agendamentos')));
  const counts=new Map();
  for(const row of rows.filter(item=>item.status!=='Cancelado'))for(const service of row.services)counts.set(service,(counts.get(service)||0)+1);
- for(const [label,count] of [['Solicitações',rows.length],...['Pendente','Confirmado','Cancelado'].map(status=>[status,rows.filter(row=>row.status===status).length])]){
+ for(const [label,count] of ['Pendente','Confirmado','Concluído','Cancelado'].map(status=>[status,rows.filter(row=>row.status===status).length])){
   const tile=el('div','','tile');tile.append(el('span',label),el('strong',String(count)));$('tiles').append(tile);
  }
  if(!counts.size)$('services').append(el('p','Sem serviços solicitados neste mês.'));
