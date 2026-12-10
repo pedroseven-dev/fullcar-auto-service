@@ -163,7 +163,7 @@ progress { width: 100%; accent-color: #d90818; }
 }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 </style>
-<main><header><p>FULLCAR AUTO SERVICE</p><h1>Painel da equipe</h1></header>
+<main id="team-panel" data-embedded="false" hidden><header><p>FULLCAR AUTO SERVICE</p><h1>Painel da equipe</h1></header>
 <nav aria-label="Painel"><button id="agenda" aria-pressed="true">Agendamentos</button><button id="metrics" aria-pressed="false">Indicadores do mês</button></nav>
 <div class="schedule-controls"><div id="periods" role="group" aria-label="Período da agenda" class="actions"><button data-period="day" aria-pressed="true">Dia</button><button data-period="week" aria-pressed="false">Semana</button><button data-period="month" aria-pressed="false">Mês</button></div><div class="date-field"><span id="date-label">Data de referência</span><input type="hidden" id="day"><button id="date-trigger" aria-haspopup="dialog" aria-controls="date-picker" aria-labelledby="date-label date-value"><span id="date-value"></span><span class="calendar-icon" aria-hidden="true"></span></button></div><div class="actions" role="group" aria-label="Navegação por datas"><button id="prev">Anterior</button><button id="today">Hoje</button><button id="next">Próximo</button><button id="reload">Atualizar</button></div></div>
 <p id="message" role="status"></p><section id="schedule"><h2>Agenda de atendimentos</h2><div id="list"></div></section>
@@ -384,5 +384,20 @@ $('change').onsubmit=e=>{
 for(const button of rangeButtons)button.onclick=()=>{period=button.dataset.period;for(const item of rangeButtons)item.setAttribute('aria-pressed',String(item===button));load();};
 for(const id of ['agenda','metrics'])$(id).onclick=()=>{mode=id;const agenda=id==='agenda';$('agenda').setAttribute('aria-pressed',String(agenda));$('metrics').setAttribute('aria-pressed',String(!agenda));$('periods').hidden=$('schedule').hidden=!agenda;$('dashboard').hidden=agenda;load();};
 function shift(step){const {start,kind}=range();if(kind==='month')start.setUTCMonth(start.getUTCMonth()+step);else start.setUTCDate(start.getUTCDate()+step*(kind==='week'?7:1));$('day').value=iso(start);load();}
-$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('today').onclick=()=>{$('day').value=today();load();};$('reload').onclick=load;load();
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('today').onclick=()=>{$('day').value=today();load();};$('reload').onclick=load;
+const teamPanel=$('team-panel');
+function startPanel(){
+ teamPanel.hidden=false;
+ load();
+}
+if(teamPanel.dataset.embedded==='true'){
+ const site='https://pedroseven-dev.github.io';
+ function receiveHost(event){
+  if(window.top===window||event.origin!==site||event.source!==window.top||event.data!=='fullcar-team-host-v1')return;
+  window.removeEventListener('message',receiveHost);
+  startPanel();
+ }
+ window.addEventListener('message',receiveHost);
+ if(window.top!==window)window.top.postMessage('fullcar-team-ready-v1',site);
+}else startPanel();
 </script></html>

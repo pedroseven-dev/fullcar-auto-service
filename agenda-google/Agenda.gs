@@ -102,6 +102,17 @@ function json_(fn){
   return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON);
 }
 function doGet(e){
+  if(e.parameter.painel==='1' && e.parameter.incorporado==='1'){
+    let html;
+    try {
+      authorize_();
+      html=HtmlService.createHtmlOutputFromFile('Painel').getContent()
+        .replace('data-embedded="false"','data-embedded="true"');
+    } catch {
+      html='<!doctype html><html lang="pt-BR"><meta charset="utf-8"><body style="background:#18181b;color:#f5f5f5;font:16px system-ui;padding:24px"><p>Entre com a conta Google autorizada para abrir o painel da equipe.</p></body></html>';
+    }
+    return HtmlService.createHtmlOutput(html).setTitle('Agenda FullCar').addMetaTag('viewport','width=device-width, initial-scale=1').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
   if(e.parameter.painel==='1'){authorize_();return HtmlService.createHtmlOutputFromFile('Painel').setTitle('Agenda FullCar').addMetaTag('viewport','width=device-width, initial-scale=1');}
   return json_(()=>slots_(e.parameter.date));
 }

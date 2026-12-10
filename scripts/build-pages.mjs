@@ -25,6 +25,7 @@ html=html.replace('<body>',agenda?'<body data-agenda-google="'+agenda+'">':'<bod
  .replace('</head>','<link rel="canonical" href="'+base+'"><script type="application/ld+json">'+JSON.stringify(structuredData).replace(/</g,'\\u003c')+'</script></head>');
 const privacy=(await read('privacy.html')).replace('href="/style.css"','href="./style.css?v=studio2"').replace('href="/"','href="./"').replace('href="/#localizacao"','href="./#localizacao"').replace('O formulário registra',agenda?'A agenda da FullCar no Google Agenda registra':'O formulário prepara uma mensagem com');
 const {hours,...content}=defaults;
+if(agenda)await writeFile(path.join(target,'equipe.html'),(await read('equipe.html')).replaceAll('__FULLCAR_PANEL_URL__',agenda+'?painel=1'));
 await Promise.all([
  writeFile(path.join(target,'index.html'),html),
  writeFile(path.join(target,'privacidade.html'),privacy),
